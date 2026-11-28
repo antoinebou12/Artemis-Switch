@@ -46,7 +46,7 @@ struct SwitchMotionOptions {
 
 struct SwitchMotionCapabilities {
     // Borealis exposes the documented libnx HidSixAxisSensorState for the
-    // handheld Npad sensor handle. No SevenSixAxis payload is used.
+    // handheld Npad sensor handle on the Switch input backend.
     bool documentedHandheldSixAxisAvailable = false;
 };
 

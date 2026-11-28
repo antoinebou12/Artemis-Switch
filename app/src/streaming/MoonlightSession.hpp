@@ -32,6 +32,7 @@ class MoonlightSession {
     bool is_input_only() const { return m_input_only; }
 
     void restart();
+    void processPendingRestart();
     void restartWithApolloOptions(APOLLO_LAUNCH_OPTIONS options,
                                   ServerCallback<bool> callback);
 
@@ -96,6 +97,7 @@ class MoonlightSession {
     std::atomic<bool> m_is_active{false};
     std::atomic<bool> m_is_terminated{false};
     std::atomic<bool> m_restart_in_progress{false};
+    std::atomic<bool> m_restart_requested{false};
     bool m_stop_requested = false;
     bool m_connection_status_is_poor = false;
     bool m_use_hdr = false;

@@ -197,6 +197,10 @@ target_include_directories(stick_deadzone_test PRIVATE
 target_compile_features(stick_deadzone_test PRIVATE cxx_std_20)
 add_test(NAME stick_deadzone_test COMMAND stick_deadzone_test)
 
+add_executable(console_motion_test "${REPO_ROOT}/tests/console_motion_test.cpp")
+target_compile_features(console_motion_test PRIVATE cxx_std_17)
+add_test(NAME console_motion_test COMMAND console_motion_test)
+
 add_artemis_test(switch_motion_policy_test
     tests/switch_motion_policy_test.cpp
     app/src/features/input/SwitchMotionPolicy.cpp

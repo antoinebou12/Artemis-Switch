@@ -448,6 +448,7 @@ void StreamingView::draw(NVGcontext* vg, float x, float y, float width,
         return;
     }
 
+    session->processPendingRestart();
     if (artemis::streaming::shouldPresentStreamFrame(session->is_terminated(),
                                                      session->is_active())) {
 #if defined(PLATFORM_SWITCH)
@@ -944,6 +945,9 @@ void StreamingView::onLayout() {
 }
 
 StreamingView::~StreamingView() {
+#ifdef __SWITCH__
+    MoonlightInputManager::instance().setInputEnabled(false);
+#endif
 #ifdef PLATFORM_TVOS
     updatePreferredDisplayMode(false);
 #endif

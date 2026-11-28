@@ -250,7 +250,7 @@ playback.
 | Named stream profiles | ✅ Integrated | Full settings snapshot, per-host assign, import/export |
 | Joy-Con / Pro Controller motion | ✅ Integrated | Existing Moonlight motion forwarding is policy-gated |
 | Multiple controllers | ✅ Build + unit tested | Five-player active mask, hot-plug, independent player input |
-| Console-motion fallback | ⛔ Disabled by default | API detectable; console motion vectors not mapped safely yet |
+| Console-motion fallback | ⛔ Disabled by default | Opt-in OLED tablet gyro when handheld pads supply no motion |
 | Live performance view | ✅ Integrated | Overlay Performance tab (Benchmark, then Debug / logs) |
 | Benchmark runtime | ✅ Integrated | Live sampling, P50/P95/P99, frame-queue faults, stability score |
 | Benchmark JSON / CSV | ✅ Integrated | Includes Switch runtime metadata when services are available |
@@ -269,7 +269,7 @@ playback.
 
 - Multiple simultaneous controllers need multiplayer confirmation against each supported host.
 - Full-range output still benefits from visual verification across host resolutions.
-- Console-motion fallback remains disabled until libnx console sensor vectors are mapped safely.
+- Console-motion fallback defaults to off. Enable it for a handheld controller without a working motion source.
 - Apollo virtual-display, server-command, and clipboard operations are capability-gated.
 - Punktfunk's native QUIC protocol and authenticated administration APIs are outside Artemis Switch's scope; enable its GameStream plane before connecting.
 - Benchmark scoring still needs tuning from real Switch measurements.
@@ -365,7 +365,7 @@ Vibeshine / Vibepollo / Apollo / Sunshine / Punktfunk host
 
 Joy-Con and compatible controller motion continues to use Moonlight-Switch's existing controller-motion path.
 
-**Console-motion fallback is OFF by default.** Artemis can detect whether the libnx SevenSixAxis API is available, but does not treat opaque/undocumented sensor fields as acceleration or gyro data until vectors are mapped and validated.
+**Console-motion fallback is OFF by default.** On a Switch OLED, enable it to use the tablet sensor when attached controllers supply no motion and the host requests motion reports. The sensor is released when leaving the stream, losing input focus, or switching back to controller motion. The conversion was tested against recorded OLED data; the complete host-to-client setup still needs a hardware playtest.
 
 </details>
 
