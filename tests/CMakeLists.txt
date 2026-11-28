@@ -8,6 +8,14 @@ option(ARTEMIS_STRICT_WARNINGS
 option(ARTEMIS_ENABLE_CLANG_TIDY
     "Run clang-tidy while compiling the portable Artemis test surface" OFF)
 
+# These executables use assert for checks and fixture setup, including in CI's
+# Release build. Keep assertions active for the portable test project.
+if(MSVC)
+    add_compile_options(/UNDEBUG)
+else()
+    add_compile_options(-UNDEBUG)
+endif()
+
 if(ARTEMIS_STRICT_WARNINGS)
     if(MSVC)
         add_compile_options($<$<COMPILE_LANGUAGE:CXX>:/W4>

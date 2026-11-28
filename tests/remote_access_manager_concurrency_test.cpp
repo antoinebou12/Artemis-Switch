@@ -67,8 +67,7 @@ int main() {
     auto owned = std::make_unique<BlockingProvider>();
     auto* provider = owned.get();
     manager.registerProvider(std::move(owned));
-    if (!manager.selectAndStartProvider("blocking").started)
-        return 1;
+    assert(manager.selectAndStartProvider("blocking").started);
 
     const auto target = *provider->resolveRoute("100.64.0.7");
     std::atomic<bool> activated{true};
