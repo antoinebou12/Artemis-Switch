@@ -339,6 +339,9 @@ void MoonlightSession::start(ServerCallback<bool> callback, bool is_sunshine) {
     m_connection_callbacks.rumble = connection_rumble;
     m_connection_callbacks.rumbleTriggers = connection_rumble_triggers;
     m_connection_callbacks.connectionStatusUpdate = connection_status_update;
+#ifdef __SWITCH__
+    m_connection_callbacks.setMotionEventState = MoonlightInputManager::setConsoleMotionRate;
+#endif
     m_connection_callbacks.setHdrMode = connection_set_hdr_mode;
 
     LiInitializeVideoCallbacks(&m_video_callbacks);
@@ -452,25 +455,25 @@ void MoonlightSession::stopForApplicationExit() {
 }
 
 void MoonlightSession::restart() {
-    // Mark the old stream inactive before stopping it so callers can wait for
-    // the new connection instead of accidentally measuring the old session.
-    m_is_active.store(false);
-    m_is_terminated.store(false);
-    m_restart_in_progress.store(true);
-    LiStopConnection();
+    // The FFmpeg decoder can call from a streaming worker. The UI owns HID
+    // and can stop the old transport without joining its own callback.
+    m_restart_requested.store(true);
+}
 
-    start([](const GSResult<bool>& result) {
+void MoonlightSession::processPendingRestart() {
+    if (!m_is_active.load() || !m_restart_requested.exchange(false))
+        return;
+    restartWithApolloOptions(m_apollo_launch_options, [](const GSResult<bool>& result) {
         if (result.isSuccess()) {
             brls::Logger::info("MoonlightSession: Reconnected");
         } else {
             brls::Logger::info("MoonlightSession: Reconnection failed");
             if (active_session_ptr()) {
-                active_session_ptr()->m_restart_in_progress = false;
                 active_session_ptr()->m_is_active = false;
                 active_session_ptr()->m_is_terminated = true;
             }
         }
-    }, active_session_ptr()->m_is_sunshine);
+    });
 }
 
 void MoonlightSession::restartWithApolloOptions(
@@ -479,6 +482,10 @@ void MoonlightSession::restartWithApolloOptions(
     m_is_terminated.store(false);
     m_restart_in_progress.store(true);
     LiStopConnection();
+    // Old control/decoder callbacks have stopped. Clear their motion requests
+    // and announce all connected pads again to the new transport.
+    m_restart_requested.store(false);
+    MoonlightInputManager::instance().resetForNewSession();
     m_apollo_launch_options = std::move(options);
 
     start([callback](const GSResult<bool>& result) {

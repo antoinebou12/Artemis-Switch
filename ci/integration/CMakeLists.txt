@@ -70,6 +70,10 @@ add_artemis_test(advanced_stream_options_test
     app/src/features/stream/AdvancedStreamOptions.cpp
     app/src/features/stream)
 
+add_executable(console_motion_test "${REPO_ROOT}/tests/console_motion_test.cpp")
+target_compile_features(console_motion_test PRIVATE cxx_std_17)
+add_test(NAME console_motion_test COMMAND console_motion_test)
+
 add_artemis_test(switch_motion_policy_test
     tests/switch_motion_policy_test.cpp
     app/src/features/input/SwitchMotionPolicy.cpp

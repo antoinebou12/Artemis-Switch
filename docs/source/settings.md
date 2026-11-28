@@ -287,7 +287,7 @@ Controller motion
 : Forward Joy-Con / controller gyro and accelerometer to the host (Sunshine DS4-style motion on player 1).
 
 Console motion
-: Handheld console-motion fallback. **Off by default.** libnx SevenSixAxis may be present, but vectors are not treated as gyro/accel until they are mapped.
+: Handheld console-motion fallback. **Off by default.** When a host requests motion and the attached controllers supply none, Artemis can send the built-in sensor readings. The conversion is based on Switch OLED captures.
 
 ### VPN
 

@@ -8,6 +8,14 @@ option(ARTEMIS_STRICT_WARNINGS
 option(ARTEMIS_ENABLE_CLANG_TIDY
     "Run clang-tidy while compiling the portable Artemis test surface" OFF)
 
+# These executables use assert for checks and fixture setup, including in CI's
+# Release build. Keep assertions active for the portable test project.
+if(MSVC)
+    add_compile_options(/UNDEBUG)
+else()
+    add_compile_options(-UNDEBUG)
+endif()
+
 if(ARTEMIS_STRICT_WARNINGS)
     if(MSVC)
         add_compile_options($<$<COMPILE_LANGUAGE:CXX>:/W4>
@@ -196,6 +204,10 @@ target_include_directories(stick_deadzone_test PRIVATE
     "${REPO_ROOT}/app/src/features/input")
 target_compile_features(stick_deadzone_test PRIVATE cxx_std_20)
 add_test(NAME stick_deadzone_test COMMAND stick_deadzone_test)
+
+add_executable(console_motion_test "${REPO_ROOT}/tests/console_motion_test.cpp")
+target_compile_features(console_motion_test PRIVATE cxx_std_17)
+add_test(NAME console_motion_test COMMAND console_motion_test)
 
 add_artemis_test(switch_motion_policy_test
     tests/switch_motion_policy_test.cpp

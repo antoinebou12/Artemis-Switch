@@ -1,0 +1,29 @@
+--- a/library/lib/platforms/switch/switch_input.cpp
++++ b/library/lib/platforms/switch/switch_input.cpp
+@@ -498,6 +498,18 @@
+           static_cast<float>(-sixaxis.angular_velocity.y * 2.0f * M_PI)
+         },
+         0 };
++    if (motionSourceIndex < 0)
++    {
++        const auto& a = sixaxis.acceleration;
++        const auto& g = sixaxis.angular_velocity;
++        // Rails without sensors can advance a static -1g placeholder.
++        const bool placeholder = a.x == 0 && a.y == 0 && (a.z == 0 || a.z == -1)
++            && g.x == 0 && g.y == 0 && g.z == 0;
++        if (!(sixaxis.attributes & HidSixAxisSensorAttribute_IsConnected)
++            || sixaxis.sampling_number == lastHandheldMotionSample || placeholder)
++            accelState.controllerIndex = gyroState.controllerIndex = -2;
++        lastHandheldMotionSample = sixaxis.sampling_number;
++    }
+     getControllerSensorStateChanged()->fire(accelState);
+     getControllerSensorStateChanged()->fire(gyroState);
+     Application::setActiveEvent(true);
+--- a/library/include/borealis/platforms/switch/switch_input.hpp
++++ b/library/include/borealis/platforms/switch/switch_input.hpp
+@@ -105,4 +105,5 @@
+     u32 padsStyleSet[GAMEPADS_MAX];
+     bool pointerLocked = false;
+     HidMouseState currentMouseState;
++    uint64_t lastHandheldMotionSample = 0;
+     HidSixAxisSensorHandle m_six_axis_sensor_handle[4]; // All for player 1, player 2 not supported

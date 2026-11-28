@@ -68,7 +68,10 @@ class MoonlightInputManager : public Singleton<MoonlightInputManager> {
     void handleRumbleTriggers(unsigned short controller, unsigned short lowFreqMotor, unsigned short highFreqMotor);
     void updateTouchScreenPanDelta(brls::PanGestureStatus panStatus);
     void reloadButtonMappingLayout();
-    void setInputEnabled(bool enabled) { inputEnabled = enabled; }
+    void setInputEnabled(bool enabled);
+#ifdef __SWITCH__
+    static void setConsoleMotionRate(uint16_t slot, uint8_t type, uint16_t hz);
+#endif
     static void leftMouseClick();
     static void rightMouseClick();
     static bool sendKeyboardShortcut(const std::vector<short>& keys);

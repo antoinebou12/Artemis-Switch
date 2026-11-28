@@ -295,6 +295,9 @@ void MoonlightInputManager::stopAllRumble() {
 }
 
 void MoonlightInputManager::resetForNewSession() {
+#ifdef __SWITCH__
+    resetConsoleMotionForHost();
+#endif
     // The manager outlives every stream, so anything remembered here is state
     // the new host has never been told about.
     lastControllerCount = artemis::input::announcedCountForNewSession();
@@ -315,7 +318,6 @@ void MoonlightInputManager::resetForNewSession() {
     pendingHorizontalScrollEvents = 0;
     desktopScrollAxis = DesktopScrollAxis::None;
     lastDesktopScrollEvent = {};
-    motionFallbackGate.reset();
     // Only forget the cached amplitudes here. Whether the motors are actually
     // pulsed at stream start stays governed by
     // ARTEMIS_CLEAR_RUMBLE_ON_STREAM_START in StreamingView.
@@ -325,6 +327,9 @@ void MoonlightInputManager::resetForNewSession() {
 }
 
 void MoonlightInputManager::dropInput() {
+#ifdef __SWITCH__
+    releaseConsoleMotion();
+#endif
     if (inputDropped)
         return;
 
@@ -339,7 +344,6 @@ void MoonlightInputManager::dropInput() {
     pendingHorizontalScrollEvents = 0;
     desktopScrollAxis = DesktopScrollAxis::None;
     lastDesktopScrollEvent = {};
-    motionFallbackGate.reset();
 
     bool res = true;
     // Drop gamepad state
@@ -613,6 +617,9 @@ void MoonlightInputManager::handleControllers(bool specialKey) {
 }
 
 void MoonlightInputManager::handleInput(bool ignoreTouch) {
+#ifdef __SWITCH__
+    if (inputEnabled) pollConsoleMotion(steadyNowMs());
+#endif
     inputDropped = false;
     static brls::ControllerState rawController;
     static brls::ControllerState controller;

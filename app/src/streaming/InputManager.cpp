@@ -22,14 +22,31 @@
 #include "../features/video/DisplayTransformStore.hpp"
 #include "../features/video/DisplayCoordinateMapper.hpp"
 
+#ifdef __SWITCH__
+#include "SwitchConsoleMotion.hpp"
+#endif
+
 namespace {
-artemis::input::MotionFallbackGate motionFallbackGate;
 
 uint64_t steadyNowMs() {
     return static_cast<uint64_t>(std::chrono::duration_cast<std::chrono::milliseconds>(
         std::chrono::steady_clock::now().time_since_epoch()).count());
 }
 }
+
+void MoonlightInputManager::setInputEnabled(bool enabled) {
+    inputEnabled = enabled;
+#ifdef __SWITCH__
+    if (!enabled) releaseConsoleMotion();
+#endif
+}
+
+#ifdef __SWITCH__
+void MoonlightInputManager::setConsoleMotionRate(uint16_t slot, uint8_t type, uint16_t hz) {
+    if (slot == 0 && (type == LI_MOTION_TYPE_ACCEL || type == LI_MOTION_TYPE_GYRO))
+        consoleMotion.request(type == LI_MOTION_TYPE_GYRO ? 1 : 0, hz);
+}
+#endif
 
 // Keep Moonlight-Switch's existing input implementation and intercept only the
 // controller motion send boundary. This means mouse, keyboard, touch, rumble,
@@ -40,23 +57,20 @@ static int ArtemisSendControllerMotionEvent(uint8_t controllerNumber,
     const auto& options =
         artemis::input::SwitchMotionPolicyStore::instance().get();
 
-    const bool handheldFallback = controllerNumber == UINT8_MAX;
-    const auto source = handheldFallback
-        ? artemis::input::MotionSource::Console
-        : artemis::input::MotionSource::JoyCon;
-    const uint64_t nowMs = steadyNowMs();
-    const bool gyro = motionType == LI_MOTION_TYPE_GYRO;
-    const int motionSlot = handheldFallback ? 0 : static_cast<int>(controllerNumber);
-    artemis::input::ControllerDiagnostics::instance().recordMotion(
-        motionSlot, gyro, x, y, z, handheldFallback, nowMs);
-
-    if (!motionFallbackGate.shouldForward(source, nowMs, handheldFallback,
-                                          options)) {
+#ifdef __SWITCH__
+    // Borealis uses -2 only for handheld with an absent/placeholder native sample.
+    if (controllerNumber == static_cast<uint8_t>(-2)) {
+        consoleMotion.observeMissing(steadyNowMs());
         return 0;
     }
-
-    return LiSendControllerMotionEvent(
-        handheldFallback ? 0 : controllerNumber, motionType, x, y, z);
+    consoleMotion.observeNative();
+#endif
+    const int slot = controllerNumber == UINT8_MAX ? 0 : controllerNumber;
+    const uint64_t nowMs = steadyNowMs();
+    artemis::input::ControllerDiagnostics::instance().recordMotion(
+        slot, motionType == LI_MOTION_TYPE_GYRO, x, y, z, false, nowMs);
+    if (!options.allowGamepadMotionSensors) return 0;
+    return LiSendControllerMotionEvent(slot, motionType, x, y, z);
 }
 
 // All includes used by InputManagerLegacy.inc are already loaded above, so this
