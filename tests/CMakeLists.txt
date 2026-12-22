@@ -40,6 +40,10 @@ if(ARTEMIS_ENABLE_CLANG_TIDY)
     find_program(ARTEMIS_CLANG_TIDY_EXECUTABLE NAMES clang-tidy REQUIRED)
     set(CMAKE_CXX_CLANG_TIDY
         "${ARTEMIS_CLANG_TIDY_EXECUTABLE};--config-file=${REPO_ROOT}/.clang-tidy")
+    # clang-tidy parses with Clang even when GCC compiles, so it needs the same
+    # exception for the vendored nlohmann/json header as the Clang build above.
+    list(APPEND CMAKE_CXX_CLANG_TIDY
+        "--extra-arg=-Wno-deprecated-literal-operator")
     if(MSVC)
         # clang-tidy does not consistently preserve clang-cl's /EHsc through
         # CMake's compiler launcher, so make the parse mode explicit.
