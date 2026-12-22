@@ -96,10 +96,10 @@ These four also appear in the in-stream **Options** tab so you can tweak without
 Audio driver
 : Audio output backend on the Switch.
 
-Use Streaming Optimal Playable Settings
+Optimize game settings on the PC
 : Apply Moonlight’s “optimal” preset for the current resolution/FPS. Overrides some quality fields.
 
-Play Audio on PC
+Play audio on PC
 : Also play audio on the host while streaming.
 
 Stream audio channels
@@ -147,7 +147,7 @@ Rumble force
 
 ---
 
-## Single Joycon
+## Single Joy-Con
 
 Use Stick as D-Pad
 : Map the remaining stick to D-pad when using a single Joy-Con.
@@ -156,7 +156,7 @@ Use Stick as D-Pad
 
 ## Guide key (clicks immediately)
 
-Buttons combination
+Button combination
 : Button chord that sends the Xbox Guide / host Guide click.
 
 Use system button
@@ -164,12 +164,12 @@ Use system button
 
 ---
 
-## Ingame overlay
+## In-game overlay
 
-Hold to open in seconds
+Hold time in seconds
 : How long to hold the overlay chord. **0 (Immediately)** opens on press. Default chord is **−** + **+** (or hold Escape on a USB keyboard).
 
-Buttons combination
+Button combination
 : Chord that opens the overlay.
 
 Use system button
@@ -185,7 +185,7 @@ Disable swipe to open overlay
 
 ## Mouse input mode
 
-Hold time / Buttons combination
+Hold time / Button combination
 : Chord that enters mouse-input mode (touch + sticks act as a mouse). Same idea as the overlay chord.
 
 ---
@@ -365,8 +365,8 @@ Host web config
 Stream profile
 : Profile assigned to this host, or **Global settings**. New / Edit / Delete / rename live here. Saving a profile does not change the Settings tab.
 
-Wake up
-: Send Wake-on-LAN if the host was configured for it.
+Wake up / Try again
+: Shown while the host is offline. **Wake up** sends Wake-on-LAN when a MAC address is known; otherwise **Try again** checks the host once more.
 
 ---
 

@@ -640,6 +640,14 @@ Several Artemis Switch features were implemented from ideas raised on [XITRIX/Mo
 | [#266](https://github.com/XITRIX/Moonlight-Switch/issues/266) | [@Moby812](https://github.com/Moby812) | Virtual display (Apollo-gated path) |
 | [#323](https://github.com/XITRIX/Moonlight-Switch/issues/323) | [@nyanpasu64](https://github.com/nyanpasu64) | Low-latency frame pacing (algorithm inspiration; opt-in) |
 
+Fixes and translations taken from other forks and pull requests:
+
+| Source | Author | Used in Artemis Switch |
+|---|---|---|
+| [Moonlight-Switch PR 398](https://github.com/XITRIX/Moonlight-Switch/pull/398) | hpeng526 | Send the full stream configuration when resuming a session |
+| [Moonlight-Switch PR 392](https://github.com/XITRIX/Moonlight-Switch/pull/392) | Azkali | Keep buttons held across the overlay from reaching the game |
+| [AxePrimo/Artemis-Switch](https://github.com/AxePrimo/Artemis-Switch) | AxePrimo | Complete Spanish translation |
+
 Artemis Switch currently ships these locales: `de`, `en-US`, `es`, `fr`, `it`, `ja`,
 `ko`, `pt-BR`, `ru`, `zh-Hans`, `zh-Hant`.
 

@@ -301,6 +301,8 @@ void MoonlightInputManager::resetForNewSession() {
     // The manager outlives every stream, so anything remembered here is state
     // the new host has never been told about.
     lastControllerCount = artemis::input::announcedCountForNewSession();
+    // The A that launched the app may still be down.
+    armHeldButtonGuards();
     for (auto& state : lastGamepadStates) {
         state = {};
     }
@@ -394,6 +396,16 @@ GamepadState MoonlightInputManager::getControllerState(int controllerNum,
     brls::Application::setSwapHalfJoyconStickToDpad(Settings::instance().swap_joycon_stick_to_dpad());
     brls::Application::getPlatform()->getInputManager()->updateControllerState(
         &rawController, controllerNum);
+    if (controllerNum >= 0 && controllerNum < GAMEPADS_MAX) {
+        auto& guard = heldButtonGuards[controllerNum];
+        if (guard.filter(rawController.buttons, brls::_BUTTON_MAX)) {
+            // Triggers are also reported as an axis.
+            if (guard.isHeld(brls::BUTTON_LT))
+                rawController.axes[brls::LEFT_Z] = 0;
+            if (guard.isHeld(brls::BUTTON_RT))
+                rawController.axes[brls::RIGHT_Z] = 0;
+        }
+    }
     controller = mapController(rawController);
 
     // Use axis or button if axis is not available (equals 0)

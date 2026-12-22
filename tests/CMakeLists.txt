@@ -224,6 +224,20 @@ target_include_directories(stick_deadzone_test PRIVATE
 target_compile_features(stick_deadzone_test PRIVATE cxx_std_20)
 add_test(NAME stick_deadzone_test COMMAND stick_deadzone_test)
 
+add_executable(held_button_guard_test
+    "${REPO_ROOT}/tests/held_button_guard_test.cpp")
+target_include_directories(held_button_guard_test PRIVATE
+    "${REPO_ROOT}/app/src/features/input")
+target_compile_features(held_button_guard_test PRIVATE cxx_std_20)
+add_test(NAME held_button_guard_test COMMAND held_button_guard_test)
+
+add_executable(launch_request_test
+    "${REPO_ROOT}/tests/launch_request_test.cpp")
+target_include_directories(launch_request_test PRIVATE
+    "${REPO_ROOT}/app/src/libgamestream")
+target_compile_features(launch_request_test PRIVATE cxx_std_20)
+add_test(NAME launch_request_test COMMAND launch_request_test)
+
 add_executable(console_motion_test "${REPO_ROOT}/tests/console_motion_test.cpp")
 target_compile_features(console_motion_test PRIVATE cxx_std_17)
 add_test(NAME console_motion_test COMMAND console_motion_test)

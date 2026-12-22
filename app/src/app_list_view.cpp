@@ -510,7 +510,6 @@ void AppListView::refreshHostIntegration(const SERVER_DATA& server) {
         product += " " + detectedHostIdentity.version;
 
     std::vector<std::string> features;
-    features.push_back("host/feature_gamestream"_i18n);
     if (capabilities.preciseRefreshRate)
         features.push_back("host/feature_precise_refresh"_i18n);
     if (capabilities.virtualDisplay)
@@ -656,7 +655,7 @@ void AppListView::updateAppList() {
                                 std::stable_sort(
                                     cachedApps.begin(), cachedApps.end(),
                                     [this, currentGame](const AppInfo& l,
-                                                       const AppInfo& r) {
+                                                        const AppInfo& r) {
                                         const int lScore =
                                             (l.app_id == currentGame ? 2 : 0) +
                                             (Settings::instance().is_favorite(

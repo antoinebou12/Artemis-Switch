@@ -13,7 +13,7 @@
         "thanks_5": " 앱 개발에 참여한 모든 사람",
         "thanks_6": " 홈브류를 사용해 주셔서 감사합니다!",
         "title": "정보",
-        "version": "XITRIX의 Moonlight-Switch v{}"
+        "version": "antoinebou12의 Artemis Switch v{}"
     },
     "add_host": {
         "connect": "연결",
@@ -107,7 +107,8 @@
         "rename_profile_title": "프로필 이름 변경",
         "edit_profile_resolution": "해상도",
         "snapshot_profile": "현재 설정에서 업데이트",
-        "delete_profile_message": "이 스트림 프로필을 삭제할까요?"
+        "delete_profile_message": "이 스트림 프로필을 삭제할까요?",
+        "retry": "다시 시도"
     },
     "mapping_layout_editor": {
         "remove": "레이아웃 제거",
@@ -171,7 +172,7 @@
         "overlay_time": "몇 초 안에 열려면 길게 누름",
         "overlay_zero_time": "0 (즉시)",
         "paop": "PC에서 오디오 재생",
-        "quality": "품질 (설정이 높을수록 CPU 오버클럭 필요)",
+        "quality": "품질",
         "request_hdr": "HDR 비디오 요청 (Vibepollo)",
         "resolution": "해상도",
         "resolution_native": "기본",
@@ -219,7 +220,8 @@
         "options": "옵션",
         "show_logs": "정보 표시",
         "terminate": "앱 종료",
-        "volume": "볼륨"
+        "volume": "볼륨",
+        "bad_connection": "연결 상태가 좋지 않습니다"
     },
     "tabs": {
         "about": "정보",

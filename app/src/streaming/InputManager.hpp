@@ -10,6 +10,7 @@
 #include "Singleton.hpp"
 #include "keyboard_view.hpp"
 #include "../features/input/ControllerBattery.hpp"
+#include "../features/input/HeldButtonGuard.hpp"
 #include "../features/input/StickDeadzone.hpp"
 #include "../features/input/ControllerSessionReset.hpp"
 #include <borealis.hpp>
@@ -53,7 +54,7 @@ struct RumbleValues {
 };
 
 class MoonlightInputManager : public Singleton<MoonlightInputManager> {
-  public:
+public:
     MoonlightInputManager();
     void dropInput();
     // Forgets everything the previous stream told the host, so a new session
@@ -77,7 +78,7 @@ class MoonlightInputManager : public Singleton<MoonlightInputManager> {
     static bool sendKeyboardShortcut(const std::vector<short>& keys);
     static bool moveActiveWindowToDisplay(bool moveRight);
 
-  private:
+private:
     enum class DesktopScrollAxis {
         None,
         Horizontal,
@@ -88,6 +89,7 @@ class MoonlightInputManager : public Singleton<MoonlightInputManager> {
     GamepadState lastGamepadStates[GAMEPADS_MAX];
     artemis::input::BatteryReading lastBatteryReadings[GAMEPADS_MAX];
     uint64_t lastBatterySendMs[GAMEPADS_MAX] = {};
+    artemis::input::HeldButtonGuard heldButtonGuards[GAMEPADS_MAX];
     brls::ControllerButton mappingButtons[brls::_BUTTON_MAX];
     std::optional<brls::PanGestureStatus> panStatus;
     std::map<uint32_t, bool> activeTouchIDs;
@@ -115,5 +117,6 @@ class MoonlightInputManager : public Singleton<MoonlightInputManager> {
     void sendDesktopMouseScroll(brls::Point scroll);
 
     GamepadState getControllerState(int controllerNum, bool specialKey);
+    void armHeldButtonGuards();
     void handleControllers(bool specialKey);
 };

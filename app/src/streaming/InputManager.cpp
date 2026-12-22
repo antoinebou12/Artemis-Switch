@@ -30,15 +30,23 @@ namespace {
 
 uint64_t steadyNowMs() {
     return static_cast<uint64_t>(std::chrono::duration_cast<std::chrono::milliseconds>(
-        std::chrono::steady_clock::now().time_since_epoch()).count());
+                                     std::chrono::steady_clock::now().time_since_epoch())
+                                     .count());
 }
-}
+} // namespace
 
 void MoonlightInputManager::setInputEnabled(bool enabled) {
+    // Arm on both edges: a press can straddle the overlay opening or closing.
+    if (inputEnabled != enabled) armHeldButtonGuards();
     inputEnabled = enabled;
 #ifdef __SWITCH__
     if (!enabled) releaseConsoleMotion();
 #endif
+}
+
+void MoonlightInputManager::armHeldButtonGuards() {
+    for (auto& guard : heldButtonGuards)
+        guard.arm();
 }
 
 #ifdef __SWITCH__

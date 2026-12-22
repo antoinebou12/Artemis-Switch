@@ -13,7 +13,7 @@
         "thanks_5": " Alle an der Entwicklung Beteiligten",
         "thanks_6": " Dich, dafür dass du meine App nutzst!",
         "title": "Über",
-        "version": "Moonlight-Switch v{} von XITRIX"
+        "version": "Artemis Switch v{} von antoinebou12"
     },
     "add_host": {
         "connect": "Verbinden",
@@ -52,7 +52,7 @@
         "no_ip": "IP Adresse kann nicht abgerufen werden"
     },
     "error": {
-        "applet_not_supported": "Applet Mode is unsupported\n\nPlease, launch this app using Title Redirection (By default it's hold  and start any game)",
+        "applet_not_supported": "Artemis needs full memory access and cannot run from the Album.\n\nHold  while starting any game to open it.",
         "dialog_header": "Fehler",
         "host_not_found": "Host nicht gefunden...",
         "ip_not_obtained": "IP Adresse kann nicht abgerufen werden...",
@@ -107,7 +107,8 @@
         "rename_profile_title": "Profil umbenennen",
         "edit_profile_resolution": "Auflösung",
         "snapshot_profile": "Aus aktuellen Einstellungen aktualisieren",
-        "delete_profile_message": "Dieses Stream-Profil löschen?"
+        "delete_profile_message": "Dieses Stream-Profil löschen?",
+        "retry": "Erneut versuchen"
     },
     "mapping_layout_editor": {
         "remove": "Layout entfernen",
@@ -171,7 +172,7 @@
         "overlay_time": "Verzögerung (Sekunden)",
         "overlay_zero_time": "0 (keine Verzögerung)",
         "paop": "Audio auf Host abspielen",
-        "quality": "Qualität (Higher settings requires CPU overclock)",
+        "quality": "Qualität",
         "request_hdr": "Request HDR Video (Vibepollo)",
         "resolution": "Auflösung",
         "resolution_native": "Nativ",
@@ -184,13 +185,13 @@
         "upscaling": "Hochskalierung (FSR1)",
         "rcas_sharpening": "RCAS-Schärfung (FSR)",
         "rumble_force": "Rumble force",
-        "single_joycon": "Single Joycon",
+        "single_joycon": "Single Joy-Con",
         "stream_settings": "Streameinstellungen",
         "swap_mouse_keys": " und  Tasten tauschen",
         "swap_mouse_scroll": "Scrollrichtung umkehren",
         "swap_stick_to_dpad": "Use Stick as D-Pad",
         "swap_ui": "/ und / für UI tauschen",
-        "system_button_duplication_error": "Another action already use this system button.",
+        "system_button_duplication_error": "Another action already uses this button.",
         "touchscreen_mouse_mode": "Touchscreen mode",
         "use_hw_decoding": "Enable hardware acceleration",
         "use_system_button": "Use system button",
@@ -219,7 +220,8 @@
         "options": "Einstellungen",
         "show_logs": "Protokolle anzeigen",
         "terminate": "Programm beenden",
-        "volume": "Lautstärke"
+        "volume": "Lautstärke",
+        "bad_connection": "Schlechte Verbindung"
     },
     "tabs": {
         "about": "Über",

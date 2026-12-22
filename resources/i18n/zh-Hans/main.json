@@ -13,7 +13,7 @@
         "thanks_5": " 参与应用程序开发的每个人",
         "thanks_6": " 你，感谢使用我的自制软件！",
         "title": "关于",
-        "version": "Moonlight-Switch v{} by XITRIX"
+        "version": "Artemis Switch v{} by antoinebou12"
     },
     "add_host": {
         "connect": "连接",
@@ -107,7 +107,8 @@
         "rename_profile_title": "重命名配置",
         "edit_profile_resolution": "分辨率",
         "snapshot_profile": "从当前设置更新",
-        "delete_profile_message": "删除此串流配置？"
+        "delete_profile_message": "删除此串流配置？",
+        "retry": "重试"
     },
     "mapping_layout_editor": {
         "remove": "移除布局",
@@ -171,7 +172,7 @@
         "overlay_time": "按住按键几秒内打开叠加层",
         "overlay_zero_time": "0（立即）",
         "paop": "串流时在主机上也同时播放音频",
-        "quality": "串流质量 (更高的质量需要CPU超频)",
+        "quality": "串流质量",
         "request_hdr": "请求 HDR 视频 (Vibepollo)",
         "resolution": "分辨率",
         "resolution_native": "原生",
@@ -219,7 +220,8 @@
         "options": "选项",
         "show_logs": "显示日志",
         "terminate": "终止应用程序",
-        "volume": "音量"
+        "volume": "音量",
+        "bad_connection": "连接不佳"
     },
     "tabs": {
         "about": "关于",

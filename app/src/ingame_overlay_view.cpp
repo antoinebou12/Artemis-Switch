@@ -43,18 +43,18 @@
 #include <optional>
 #include <sstream>
 
-#define SET_SETTING(n, func)                                                   \
-    case n:                                                                    \
-        Settings::instance().func;                                             \
+#define SET_SETTING(n, func)       \
+    case n:                        \
+        Settings::instance().func; \
         break;
 
-#define GET_SETTINGS(combo_box, n, i)                                          \
-    case n:                                                                    \
-        combo_box->setSelection(i);                                            \
+#define GET_SETTINGS(combo_box, n, i) \
+    case n:                           \
+        combo_box->setSelection(i);   \
         break;
 
-#define DEFAULT                                                                \
-    default:                                                                   \
+#define DEFAULT \
+    default:    \
         break;
 
 using namespace brls;
@@ -90,13 +90,13 @@ std::string getRcasStrengthText(float strength) {
 
 std::string scaleModeText(artemis::video::ScaleMode mode) {
     switch (mode) {
-    case artemis::video::ScaleMode::Fit:
-        return "artemis/settings/fit"_i18n;
-    case artemis::video::ScaleMode::Stretch:
-        return "artemis/settings/stretch"_i18n;
-    case artemis::video::ScaleMode::Fill:
-    default:
-        return "artemis/settings/fill"_i18n;
+        case artemis::video::ScaleMode::Fit:
+            return "artemis/settings/fit"_i18n;
+        case artemis::video::ScaleMode::Stretch:
+            return "artemis/settings/stretch"_i18n;
+        case artemis::video::ScaleMode::Fill:
+        default:
+            return "artemis/settings/fill"_i18n;
     }
 }
 
@@ -491,7 +491,7 @@ public:
     }
 };
 
-}
+} // namespace
 
 bool debug = false;
 
@@ -541,7 +541,9 @@ IngameOverlay::IngameOverlay(StreamingView* streamView)
     updateAppletFrameItem();
 }
 
-brls::AppletFrame* IngameOverlay::getAppletFrame() { return applet; }
+brls::AppletFrame* IngameOverlay::getAppletFrame() {
+    return applet;
+}
 
 // MARK: - Logout Tab
 LogoutTab::LogoutTab(StreamingView* streamView) : streamView(streamView) {
@@ -581,19 +583,19 @@ std::string shortcutFeatureLabel(const std::string& id, HostDeviceOs os) {
 std::string pointerModeFeatureLabel(artemis::input::PointerMode mode) {
     using Mode = artemis::input::PointerMode;
     switch (mode) {
-    case Mode::MultiTouch:
-        return "artemis/overlay/touch_multitouch"_i18n;
-    case Mode::Absolute:
-        return "artemis/overlay/touch_absolute"_i18n;
-    case Mode::AbsoluteSwapped:
-        return "artemis/overlay/touch_absolute_swapped"_i18n;
-    case Mode::TrackpadGaming:
-        return "artemis/overlay/touch_trackpad_gaming"_i18n;
-    case Mode::Disabled:
-        return "artemis/overlay/touch_disabled"_i18n;
-    case Mode::TrackpadNatural:
-    default:
-        return "artemis/overlay/touch_trackpad"_i18n;
+        case Mode::MultiTouch:
+            return "artemis/overlay/touch_multitouch"_i18n;
+        case Mode::Absolute:
+            return "artemis/overlay/touch_absolute"_i18n;
+        case Mode::AbsoluteSwapped:
+            return "artemis/overlay/touch_absolute_swapped"_i18n;
+        case Mode::TrackpadGaming:
+            return "artemis/overlay/touch_trackpad_gaming"_i18n;
+        case Mode::Disabled:
+            return "artemis/overlay/touch_disabled"_i18n;
+        case Mode::TrackpadNatural:
+        default:
+            return "artemis/overlay/touch_trackpad"_i18n;
     }
 }
 
@@ -607,9 +609,9 @@ QuickTab::QuickTab(StreamingView* streamView) : streamView(streamView) {
     this->inflateFromXMLRes("xml/views/ingame_overlay/quick_tab.xml");
 
     const std::array<DetailCell*, 9> quickRows = {
-        quickKeyboard,      quickMouse,          quickMoveLeft, quickMoveRight,
-        quickTouch,         quickHostShortcuts,  quickRestartServer,
-        quickResetDisplay,  quickServerCommands};
+        quickKeyboard, quickMouse, quickMoveLeft, quickMoveRight,
+        quickTouch, quickHostShortcuts, quickRestartServer,
+        quickResetDisplay, quickServerCommands};
     for (auto* row : quickRows) {
         row->title->setSingleLine(true);
         row->detail->setSingleLine(true);
@@ -706,8 +708,7 @@ QuickTab::QuickTab(StreamingView* streamView) : streamView(streamView) {
     auto wireMatchedCommand = [this, commandsAllowed](
                                   DetailCell* cell,
                                   artemis::apollo::ServerCommandShortcutKind kind,
-                                  const std::string& titleKey,
-                                  const std::string& hintKey) {
+                                  const std::string& titleKey) {
         cell->setText(titleKey);
         if (!commandsAllowed) {
             cell->setVisibility(Visibility::GONE);
@@ -723,7 +724,7 @@ QuickTab::QuickTab(StreamingView* streamView) : streamView(streamView) {
             return;
         }
         cell->setVisibility(Visibility::VISIBLE);
-        cell->setDetailText(hintKey);
+        cell->setDetailText(match->advertisedName);
         const auto index = match->index;
         cell->registerClickAction([this, cell, index](View*) {
             if (index > UINT8_MAX)
@@ -737,12 +738,10 @@ QuickTab::QuickTab(StreamingView* streamView) : streamView(streamView) {
     };
     wireMatchedCommand(quickRestartServer,
                        artemis::apollo::ServerCommandShortcutKind::Restart,
-                       "artemis/overlay/restart_server"_i18n,
-                       "artemis/overlay/restart_server_hint"_i18n);
+                       "artemis/overlay/restart_server"_i18n);
     wireMatchedCommand(quickResetDisplay,
                        artemis::apollo::ServerCommandShortcutKind::ResetDisplay,
-                       "artemis/overlay/reset_display"_i18n,
-                       "artemis/overlay/reset_display_hint"_i18n);
+                       "artemis/overlay/reset_display"_i18n);
 
     quickServerCommands->setText("artemis/overlay/server_commands"_i18n);
     if (!commandsAllowed) {
@@ -832,7 +831,7 @@ QuickTab::QuickTab(StreamingView* streamView) : streamView(streamView) {
         std::to_string(Settings::instance().get_volume()) + "%");
     float amplification =
         Settings::instance().get_volume_amplification() ? 500.0f : 100.0f;
-    float progress = (float) Settings::instance().get_volume() / amplification;
+    float progress = (float)Settings::instance().get_volume() / amplification;
     volumeSlider->getProgressEvent()->subscribe(
         [this, amplification](float progress) {
             int volume = int(progress * amplification);
@@ -976,23 +975,21 @@ OptionsTab::OptionsTab(StreamingView* streamView) : streamView(streamView) {
     guideBySystemButton->init(
         "settings/use_system_button"_i18n,
         {"hints/off"_i18n, "settings/buttons/screenshot"_i18n, "settings/buttons/home"_i18n},
-        (int) Settings::instance().get_guide_system_button(), [this](int value) {
-            if (value != 0 && Settings::instance().get_overlay_system_button() == (ButtonOverrideType) value) {
-                brls::sync([this, value](){
-                    showError("settings/system_button_duplication_error"_i18n, [](){});
+        (int)Settings::instance().get_guide_system_button(), [this](int value) {
+            if (value != 0 && Settings::instance().get_overlay_system_button() == (ButtonOverrideType)value) {
+                brls::sync([this, value]() {
+                    showError("settings/system_button_duplication_error"_i18n, []() {});
                 });
-                guideBySystemButton->setSelection((int) Settings::instance().get_guide_system_button(), true);
+                guideBySystemButton->setSelection((int)Settings::instance().get_guide_system_button(), true);
                 return;
             }
 
-            Settings::instance().set_guide_system_button((ButtonOverrideType) value);
+            Settings::instance().set_guide_system_button((ButtonOverrideType)value);
 
-            auto color = Settings::instance().get_guide_system_button() == ButtonOverrideType::NONE ?
-                Application::getTheme()["brls/text_disabled"] : Application::getTheme()["brls/accent"];
+            auto color = Settings::instance().get_guide_system_button() == ButtonOverrideType::NONE ? Application::getTheme()["brls/text_disabled"] : Application::getTheme()["brls/accent"];
             guideBySystemButton->setDetailTextColor(color);
         });
-    auto color = Settings::instance().get_guide_system_button() == ButtonOverrideType::NONE ?
-         Application::getTheme()["brls/text_disabled"] : Application::getTheme()["brls/accent"];
+    auto color = Settings::instance().get_guide_system_button() == ButtonOverrideType::NONE ? Application::getTheme()["brls/text_disabled"] : Application::getTheme()["brls/accent"];
     guideBySystemButton->setDetailTextColor(color);
 #endif
 
@@ -1119,7 +1116,7 @@ OptionsTab::OptionsTab(StreamingView* streamView) : streamView(streamView) {
             ditheringStrengthToSliderProgress(ditheringStrength));
         updateDitheringControls(Settings::instance().dithering());
 
-upscalingButton->removeFromSuperView(true);
+        upscalingButton->removeFromSuperView(true);
 #if defined(PLATFORM_APPLE) && !defined(PLATFORM_TVOS)
         constexpr bool kMetalFxChoices = true;
         upscalingModeButton->init(
@@ -1129,7 +1126,7 @@ upscalingButton->removeFromSuperView(true);
                 (int)Settings::instance().upscaling_mode(), kMetalFxChoices),
             [](int value) {
                 Settings::instance().set_upscaling_mode((UpscalingMode)
-                    artemis::video::upscaling_mode_from_selector(value, true));
+                                                            artemis::video::upscaling_mode_from_selector(value, true));
             });
 #elif defined(PLATFORM_SWITCH)
         upscalingModeButton->init(
@@ -1151,7 +1148,7 @@ upscalingButton->removeFromSuperView(true);
                 (int)Settings::instance().upscaling_mode(), kMetalFxChoices),
             [updateDitheringControls](int value) {
                 Settings::instance().set_upscaling_mode((UpscalingMode)
-                    artemis::video::upscaling_mode_from_selector(value, false));
+                                                            artemis::video::upscaling_mode_from_selector(value, false));
                 updateDitheringControls(Settings::instance().dithering());
             });
 #endif
@@ -1212,7 +1209,8 @@ void OptionsTab::openClipboardPanel() {
                     optionsClipboard->setDetailText(
                         std::to_string(clipboardText.size()) + " bytes");
                 }
-            }, "artemis/overlay/clipboard_edit"_i18n,
+            },
+            "artemis/overlay/clipboard_edit"_i18n,
             "64 KiB plain text", 64 * 1024, clipboardText);
     });
     if (canSet) {
@@ -1267,7 +1265,9 @@ void OptionsTab::uploadClipboard(bool pasteAfterUpload) {
     });
 }
 
-OptionsTab::~OptionsTab() { Settings::instance().save(); }
+OptionsTab::~OptionsTab() {
+    Settings::instance().save();
+}
 
 std::string
 OptionsTab::getTextFromButtons(std::vector<ControllerButton> buttons) {
