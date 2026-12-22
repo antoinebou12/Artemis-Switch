@@ -53,9 +53,12 @@ jobs:
           if [ "$build_rc" -eq 0 ] && [ -s build/switch/Moonlight.elf ]; then
             echo "== Verifying real VPN backend symbols =="
             NM=/opt/devkitpro/devkitA64/bin/aarch64-none-elf-nm
+            # Not piped into grep -q: it closes the pipe at the first match, and
+            # pipefail would then report a symbol that is there as missing.
+            $NM build/switch/Moonlight.elf > /tmp/moonlight-symbols.txt
             missing=0
             for sym in netbird_init netbird_poll netbird_shutdown                        netbird_proxy_start netbird_proxy_start_udp                        netbird_get_peer netbird_is_ready                        wg_nx_tunnel_create wg_nx_tunnel_start wg_init wg_connect; do
-              if $NM build/switch/Moonlight.elf | grep -qE " [TtWw] $sym$"; then
+              if grep -qE " [TtWw] $sym$" /tmp/moonlight-symbols.txt; then
                 echo "  ok      $sym"
               else
                 echo "  MISSING $sym"
