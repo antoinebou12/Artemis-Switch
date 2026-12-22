@@ -574,6 +574,16 @@ elseif (USE_GL_RENDERER)
     list(APPEND MAIN_SRC app/src/streaming/video/OpenGL/GLVideoRenderer.cpp)
 endif ()
 
+# GameStreamClient routes every connection through this layer. Without a VPN no
+# provider is registered and addresses pass through unchanged, but the code still
+# has to be there to link.
+if (NOT (ENABLE_WIREGUARD OR ENABLE_NETBIRD OR ENABLE_TAILSCALE))
+    list(APPEND MAIN_SRC
+        app/src/remote_access/RemoteAccessManager.cpp
+        app/src/remote_access/RemoteRouting.cpp
+        app/src/vpn/VpnFileLogger.cpp)
+endif ()
+
 # building target
 program_target(${PROJECT_NAME} "${MAIN_SRC}")
 set_target_properties(${PROJECT_NAME} PROPERTIES CXX_STANDARD 20)
@@ -832,6 +842,7 @@ endif ()
 target_include_directories(${PROJECT_NAME} PUBLIC
         app/include
         app/include/gestures
+        app/src
         app/src/crypto
         app/src/gestures
         app/src/keyboards
@@ -858,7 +869,6 @@ target_compile_options(${PROJECT_NAME} PRIVATE
 if(PLATFORM_SWITCH)
     target_include_directories(${PROJECT_NAME} PRIVATE
             ${CMAKE_CURRENT_SOURCE_DIR}/lib/switch/include
-            ${CMAKE_CURRENT_SOURCE_DIR}/app/src
     )
 endif ()
 

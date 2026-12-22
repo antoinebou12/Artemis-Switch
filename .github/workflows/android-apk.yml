@@ -53,6 +53,10 @@ jobs:
 
     - name: Set up Android SDK
       uses: android-actions/setup-android@v3
+      with:
+        # The default also asks for the legacy "tools" package, which Google
+        # removed from the SDK repository.
+        packages: platform-tools
 
     - name: Install Android SDK components
       shell: bash
