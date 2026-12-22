@@ -35,10 +35,17 @@ uint64_t steadyNowMs() {
 }
 
 void MoonlightInputManager::setInputEnabled(bool enabled) {
+    // Arm on both edges: a press can straddle the overlay opening or closing.
+    if (inputEnabled != enabled) armHeldButtonGuards();
     inputEnabled = enabled;
 #ifdef __SWITCH__
     if (!enabled) releaseConsoleMotion();
 #endif
+}
+
+void MoonlightInputManager::armHeldButtonGuards() {
+    for (auto& guard : heldButtonGuards)
+        guard.arm();
 }
 
 #ifdef __SWITCH__
