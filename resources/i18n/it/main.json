@@ -66,6 +66,17 @@
         "no_ip": "Impossibile ottenere l'indirizzo IP"
     },
     "error": {
+        "connection_lost": "La connessione al PC si è interrotta",
+        "early_termination": "Il PC ha chiuso lo stream appena avviato\nChiudi eventuali contenuti protetti sul PC o riavvialo, poi riprova",
+        "frame_conversion": "Il PC non è riuscito a convertire il video\nProva a disattivare l'HDR o a cambiare la risoluzione del PC",
+        "host_timeout": "Il PC non ha risposto in tempo",
+        "no_4k": "Questo PC non può trasmettere in 4K\nScegli una risoluzione più bassa",
+        "no_video_frame": "Il video non è mai arrivato completo\nControlla la connessione o abbassa il bitrate, poi riprova",
+        "protected_content": "Il PC ha interrotto lo stream perché sullo schermo ci sono contenuti protetti",
+        "stage_address": "Impossibile risolvere l'indirizzo del PC",
+        "stage_control": "Il canale di controllo del PC non ha risposto\nVerifica che il suo firewall lasci passare le porte dello stream",
+        "stage_media": "Il PC non ha aperto lo stream video, audio o di input\nVerifica che il suo firewall lasci passare le porte dello stream",
+        "stage_rtsp": "Il PC non ha risposto alla preparazione dello stream\nVerifica che il suo firewall lasci passare le porte dello stream",
         "applet_not_supported": "Artemis needs full memory access and cannot run from the Album.\n\nHold  while starting any game to open it.",
         "dialog_header": "Errore",
         "host_not_found": "PC Host non trovato...",

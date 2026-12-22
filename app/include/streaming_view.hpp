@@ -74,6 +74,7 @@ class StreamingView : public brls::Box {
 
     void onWindowFocusChanged(bool focused);
     void reportTermination();
+    void failStream(const std::string& message);
 
     std::string buildStatsText();
     std::string buildCompactStatsText();

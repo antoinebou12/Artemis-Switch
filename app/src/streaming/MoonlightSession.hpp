@@ -47,6 +47,8 @@ class MoonlightSession {
     bool is_active() const { return m_is_active.load(); }
     bool is_terminated() const { return m_is_terminated.load(); }
     int termination_error() const { return m_termination_error; }
+    // Why the stream ended, or empty when the host or the user ended it.
+    [[nodiscard]] std::string termination_message() const;
 
     bool connection_status_is_poor() const {
         return m_connection_status_is_poor;
@@ -117,6 +119,7 @@ class MoonlightSession {
     // Tells queued main-thread work apart from a session that replaced it.
     uint64_t m_generation = 0;
     int m_termination_error = 0;
+    std::atomic<int> m_failed_stage{0};
     bool m_connection_status_is_poor = false;
     bool m_suspended = false;
     bool m_invalidate_renderer_pending = false;

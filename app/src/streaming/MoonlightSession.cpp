@@ -4,6 +4,7 @@
 #include "InputManager.hpp"
 #include "Settings.hpp"
 #include "StreamDisconnectPolicy.hpp"
+#include "StreamFailure.hpp"
 #include "StreamProfileStore.hpp"
 #include "borealis.hpp"
 #include "../features/stream/AdvancedStreamOptionsStore.hpp"

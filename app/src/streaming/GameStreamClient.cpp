@@ -761,6 +761,17 @@ static std::string pair_error(int status, const std::string& error) {
     }
 }
 
+static std::string start_error(int status, const std::string& error) {
+    switch (status) {
+        case GS_TIMEOUT:
+            return "error/host_timeout"_i18n;
+        case GS_NOT_SUPPORTED_4K:
+            return "error/no_4k"_i18n;
+        default:
+            return error;
+    }
+}
+
 void GameStreamClient::pair(const std::string& address, const std::string& pin,
                             ServerCallback<bool>& callback,
                             const CancellationToken& cancellation) {
@@ -948,7 +959,8 @@ void GameStreamClient::start(const std::string& address,
                 if (status == GS_OK) {
                     callback(GSResult<STREAM_CONFIGURATION>::success(m_config));
                 } else {
-                    callback(GSResult<STREAM_CONFIGURATION>::failure(gs_error()));
+                    callback(GSResult<STREAM_CONFIGURATION>::failure(
+                        start_error(status, gs_error())));
                 }
             });
         });
