@@ -251,6 +251,7 @@
         "oversize_keyframes": "主機的關鍵影格對解碼器來說太大。請降低位元率。",
         "show_logs": "顯示日誌",
         "terminate": "終止應用程式",
+        "terminate_confirm": "要結束電腦上的應用程式嗎？\n\n未儲存的進度可能會遺失",
         "volume": "音量",
         "bad_connection": "連線不佳"
     },

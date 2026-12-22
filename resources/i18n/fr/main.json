@@ -637,6 +637,7 @@
         "oversize_keyframes": "Les images clés de l'hôte sont trop grandes pour le décodeur. Réduisez le débit.",
         "show_logs": "Voir les logs",
         "terminate": "Fermer l'application",
+        "terminate_confirm": "Terminer l'application sur le PC ?\n\nToute progression non sauvegardée pourrait être perdue",
         "volume": "Volume",
         "bad_connection": "Mauvaise connexion"
     },

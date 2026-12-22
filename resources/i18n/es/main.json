@@ -345,6 +345,7 @@
         "oversize_keyframes": "Los fotogramas clave del host son demasiado grandes para el decodificador. Baja la tasa de bits.",
         "show_logs": "Mostrar logs",
         "terminate": "Cerrar aplicación",
+        "terminate_confirm": "¿Terminar la aplicación en el PC?\n\nSe podría perder todo el progreso sin guardar",
         "volume": "Volumen",
         "bad_connection": "Mala conexión"
     },

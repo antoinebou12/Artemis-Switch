@@ -251,6 +251,7 @@
         "oversize_keyframes": "Die Keyframes des Hosts sind zu groß für den Decoder. Senke die Bitrate.",
         "show_logs": "Protokolle anzeigen",
         "terminate": "Programm beenden",
+        "terminate_confirm": "Das Programm auf dem PC beenden?\n\nJeder nicht gespeicherte Fortschritt könnte verloren gehen",
         "volume": "Lautstärke",
         "bad_connection": "Schlechte Verbindung"
     },
