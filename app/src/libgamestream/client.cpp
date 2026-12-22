@@ -300,7 +300,9 @@ static int load_server_status(PSERVER_DATA server) {
 
 static std::string _gs_error = "";
 
-void gs_set_error(std::string error) { _gs_error = error; }
+void gs_set_error(std::string error) {
+    _gs_error = error;
+}
 
 std::string gs_error() {
     if (_gs_error.empty()) {
@@ -397,7 +399,7 @@ int gs_pair(PSERVER_DATA server, const char* pin,
 
     Data salt = Data::random_bytes(16);
     Data salted_pin = salt.append(Data(pin, strlen(pin)));
-//    brls::Logger::info("Client: PIN: {}, salt {}", pin, salt.hex().bytes());
+    //    brls::Logger::info("Client: PIN: {}, salt {}", pin, salt.hex().bytes());
 
     snprintf(url, sizeof(url),
              "http://%s:%u/"
@@ -720,7 +722,7 @@ int gs_start_app(PSERVER_DATA server, STREAM_CONFIGURATION* config, int appId,
         }
         const std::string::size_type size = result.size();
         server->serverInfo.rtspSessionUrl = new char[size + 1];
-        memcpy((void *) server->serverInfo.rtspSessionUrl, result.c_str(), size + 1);
+        memcpy((void*)server->serverInfo.rtspSessionUrl, result.c_str(), size + 1);
     } else {
         brls::Logger::error("sessionUrl0 not found");
     }
@@ -759,7 +761,7 @@ namespace {
 constexpr uint32_t ApolloPermissionClipboardSet = 0x00010000;
 constexpr uint32_t ApolloPermissionClipboardRead = 0x00020000;
 constexpr size_t ApolloClipboardLimit = 64 * 1024;
-}
+} // namespace
 
 int gs_clipboard_get(PSERVER_DATA server, std::string* text, long* httpStatus) {
     if (!server || !text ||

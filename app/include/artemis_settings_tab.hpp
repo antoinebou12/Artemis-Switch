@@ -58,7 +58,7 @@ private:
     BRLS_BIND(brls::DetailCell, remoteAccessError, "remote_access_error");
     BRLS_BIND(brls::DetailCell, wireguardBackendStatus, "wireguard_backend_status");
 
-  private:
+private:
     // Rows that only apply to one provider are hidden for the other, so the
     // list never offers a NetBird setup key next to a WireGuard config path.
     void refreshRemoteAccessRows();

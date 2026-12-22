@@ -90,7 +90,7 @@ std::string readSetupKeyFile(const std::string& path) {
 // is asynchronous, so a value written once at construction would sit on
 // "Connecting" forever.
 class RemoteAccessStatusTask : public brls::RepeatingTask {
-  public:
+public:
     explicit RemoteAccessStatusTask(std::function<void()> onTick)
         : brls::RepeatingTask(1000), onTick_(std::move(onTick)) {}
 
@@ -99,7 +99,7 @@ class RemoteAccessStatusTask : public brls::RepeatingTask {
             onTick_();
     }
 
-  private:
+private:
     std::function<void()> onTick_;
 };
 
@@ -114,17 +114,17 @@ using namespace brls::literals;
 // getting a generic failure.
 void showVpnConfigError(artemis::remote_access::VpnConfigLoadStatus status) {
     switch (status) {
-    case artemis::remote_access::VpnConfigLoadStatus::Missing:
-        brls::Application::notify("settings/vpn_config_missing"_i18n);
-        break;
-    case artemis::remote_access::VpnConfigLoadStatus::Unreadable:
-        brls::Application::notify("settings/vpn_config_unreadable"_i18n);
-        break;
-    case artemis::remote_access::VpnConfigLoadStatus::Empty:
-        brls::Application::notify("settings/vpn_config_empty"_i18n);
-        break;
-    case artemis::remote_access::VpnConfigLoadStatus::Ok:
-        break;
+        case artemis::remote_access::VpnConfigLoadStatus::Missing:
+            brls::Application::notify("settings/vpn_config_missing"_i18n);
+            break;
+        case artemis::remote_access::VpnConfigLoadStatus::Unreadable:
+            brls::Application::notify("settings/vpn_config_unreadable"_i18n);
+            break;
+        case artemis::remote_access::VpnConfigLoadStatus::Empty:
+            brls::Application::notify("settings/vpn_config_empty"_i18n);
+            break;
+        case artemis::remote_access::VpnConfigLoadStatus::Ok:
+            break;
     }
 }
 
@@ -221,12 +221,12 @@ ArtemisSettingsTab::ArtemisSettingsTab() {
     customResolution->init("artemis/settings/use_custom_resolution"_i18n,
                            stored.customResolutionEnabled,
                            [this](bool enabled) {
-        const auto value =
-            artemis::streaming::StreamProfileStore::instance().get();
-        artemis::streaming::StreamProfileStore::instance().setCustomResolution(
-            enabled, value.width, value.height);
-        refreshValues();
-    });
+                               const auto value =
+                                   artemis::streaming::StreamProfileStore::instance().get();
+                               artemis::streaming::StreamProfileStore::instance().setCustomResolution(
+                                   enabled, value.width, value.height);
+                               refreshValues();
+                           });
 
     width->setText("artemis/settings/custom_width"_i18n);
     height->setText("artemis/settings/custom_height"_i18n);
@@ -244,18 +244,18 @@ ArtemisSettingsTab::ArtemisSettingsTab() {
         artemis::stream::AdvancedStreamOptionsStore::instance().get();
     forceFullRange->init("artemis/settings/force_full_range"_i18n,
                          advanced.forceFullRangeVideo, [](bool enabled) {
-        auto options =
-            artemis::stream::AdvancedStreamOptionsStore::instance().get();
-        options.forceFullRangeVideo = enabled;
-        artemis::stream::AdvancedStreamOptionsStore::instance().set(options);
-    });
+                             auto options =
+                                 artemis::stream::AdvancedStreamOptionsStore::instance().get();
+                             options.forceFullRangeVideo = enabled;
+                             artemis::stream::AdvancedStreamOptionsStore::instance().set(options);
+                         });
     preventPacketLoss->init("artemis/settings/prevent_packet_loss"_i18n,
                             advanced.preventPacketLoss, [](bool enabled) {
-        auto options =
-            artemis::stream::AdvancedStreamOptionsStore::instance().get();
-        options.preventPacketLoss = enabled;
-        artemis::stream::AdvancedStreamOptionsStore::instance().set(options);
-    });
+                                auto options =
+                                    artemis::stream::AdvancedStreamOptionsStore::instance().get();
+                                options.preventPacketLoss = enabled;
+                                artemis::stream::AdvancedStreamOptionsStore::instance().set(options);
+                            });
     lowLatencyPacing->init("artemis/settings/low_latency_pacing"_i18n,
                            Settings::instance().low_latency_pacing(),
                            [](bool enabled) {
@@ -357,18 +357,18 @@ ArtemisSettingsTab::ArtemisSettingsTab() {
 #if ARTEMIS_HAS_VIDEO_SCALE
     const auto currentScale = artemis::video::VideoScaleStore::instance().get();
     const int scaleSelection =
-        currentScale == artemis::video::ScaleMode::Fit      ? 0
-        : currentScale == artemis::video::ScaleMode::Fill   ? 1
-                                                            : 2;
+        currentScale == artemis::video::ScaleMode::Fit    ? 0
+        : currentScale == artemis::video::ScaleMode::Fill ? 1
+                                                          : 2;
     scaleMode->init("artemis/settings/video_scale_mode"_i18n,
                     {"artemis/settings/fit"_i18n, "artemis/settings/fill"_i18n,
                      "artemis/settings/stretch"_i18n},
                     scaleSelection, [](int selected) {
-        const auto mode = selected == 0 ? artemis::video::ScaleMode::Fit
-                        : selected == 2 ? artemis::video::ScaleMode::Stretch
-                                        : artemis::video::ScaleMode::Fill;
-        artemis::video::VideoScaleStore::instance().set(mode);
-    });
+                        const auto mode = selected == 0   ? artemis::video::ScaleMode::Fit
+                                          : selected == 2 ? artemis::video::ScaleMode::Stretch
+                                                          : artemis::video::ScaleMode::Fill;
+                        artemis::video::VideoScaleStore::instance().set(mode);
+                    });
 #else
     scaleMode->init("artemis/settings/video_scale_mode"_i18n,
                     {"artemis/settings/fill"_i18n}, 0, [](int) {});
@@ -379,11 +379,11 @@ ArtemisSettingsTab::ArtemisSettingsTab() {
     auto motion = artemis::input::SwitchMotionPolicyStore::instance().get();
     forwardMotion->init("artemis/settings/forward_motion"_i18n,
                         motion.allowGamepadMotionSensors, [](bool enabled) {
-        auto options =
-            artemis::input::SwitchMotionPolicyStore::instance().get();
-        options.allowGamepadMotionSensors = enabled;
-        artemis::input::SwitchMotionPolicyStore::instance().set(options);
-    });
+                            auto options =
+                                artemis::input::SwitchMotionPolicyStore::instance().get();
+                            options.allowGamepadMotionSensors = enabled;
+                            artemis::input::SwitchMotionPolicyStore::instance().set(options);
+                        });
 
     const auto capabilities = artemis::input::detectSwitchMotionCapabilities();
     const bool consoleFallbackSupported =
@@ -437,8 +437,8 @@ ArtemisSettingsTab::ArtemisSettingsTab() {
     const auto zoom = artemis::video::ZoomPanStore::instance().get();
     rememberZoomPan->init("artemis/settings/remember_zoom_pan"_i18n,
                           zoom.rememberBetweenSessions, [](bool enabled) {
-        artemis::video::ZoomPanStore::instance().setRemember(enabled);
-    });
+                              artemis::video::ZoomPanStore::instance().setRemember(enabled);
+                          });
 
     auto refreshZoomPanSliders = [this] {
         const auto state = artemis::video::normalizeZoomPan(
@@ -780,7 +780,9 @@ ArtemisSettingsTab::~ArtemisSettingsTab() {
     artemis::streaming::StreamProfileStore::instance().save();
 }
 
-View* ArtemisSettingsTab::create() { return new ArtemisSettingsTab(); }
+View* ArtemisSettingsTab::create() {
+    return new ArtemisSettingsTab();
+}
 
 void ArtemisSettingsTab::refreshValues() {
     const auto stored = artemis::streaming::StreamProfileStore::instance().get();

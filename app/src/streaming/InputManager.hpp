@@ -54,7 +54,7 @@ struct RumbleValues {
 };
 
 class MoonlightInputManager : public Singleton<MoonlightInputManager> {
-  public:
+public:
     MoonlightInputManager();
     void dropInput();
     // Forgets everything the previous stream told the host, so a new session
@@ -78,7 +78,7 @@ class MoonlightInputManager : public Singleton<MoonlightInputManager> {
     static bool sendKeyboardShortcut(const std::vector<short>& keys);
     static bool moveActiveWindowToDisplay(bool moveRight);
 
-  private:
+private:
     enum class DesktopScrollAxis {
         None,
         Horizontal,
