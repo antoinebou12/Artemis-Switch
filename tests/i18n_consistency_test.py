@@ -63,18 +63,20 @@ def check_every_locale():
     for path in sorted(I18N_ROOT.glob("*/main.json")):
         locale = path.parent.name
         try:
-            strings = flatten(json.loads(path.read_text(encoding="utf-8"),
-                                         object_pairs_hook=no_duplicate_keys))
+            strings = flatten(
+                json.loads(path.read_text(encoding="utf-8"), object_pairs_hook=no_duplicate_keys)
+            )
         except AssertionError as exc:
             raise AssertionError(f"{locale}: {exc}") from None
         unknown = strings.keys() - english.keys()
         assert not unknown, f"{locale} translates unknown keys: {sorted(unknown)}"
         for key, text in strings.items():
-            assert sorted(PLACEHOLDER.findall(text)) == sorted(
-                PLACEHOLDER.findall(english[key])
-            ), f"{locale} placeholders differ from English in {key}"
+            assert sorted(PLACEHOLDER.findall(text)) == sorted(PLACEHOLDER.findall(english[key])), (
+                f"{locale} placeholders differ from English in {key}"
+            )
         assert "Artemis Switch" in strings["about/version"], (
-            f"{locale} about/version does not name Artemis Switch")
+            f"{locale} about/version does not name Artemis Switch"
+        )
         if locale == "fr":
             missing = english.keys() - strings.keys()
             assert not missing, f"French is missing: {sorted(missing)}"
