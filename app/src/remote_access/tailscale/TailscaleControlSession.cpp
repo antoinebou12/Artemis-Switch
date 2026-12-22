@@ -89,39 +89,6 @@ bool readExact(ITransport& transport, std::span<std::uint8_t> output,
     return true;
 }
 
-
-bool isCompleteJsonObject(std::string_view s) {
-    int depth = 0;
-    bool inString = false;
-    bool escape = false;
-    bool foundStart = false;
-    for (char c : s) {
-        if (escape) {
-            escape = false;
-            continue;
-        }
-        if (c == '\\') {
-            escape = true;
-            continue;
-        }
-        if (c == '"') {
-            inString = !inString;
-            continue;
-        }
-        if (inString)
-            continue;
-        if (c == '{') {
-            depth++;
-            foundStart = true;
-        } else if (c == '}') {
-            depth--;
-            if (foundStart && depth == 0)
-                return true;
-        }
-    }
-    return false;
-}
-
 // ---- Diagnostics helpers (log text only; never influence protocol flow) ----
 
 [[maybe_unused]] std::string hexBytes(const std::uint8_t* bytes,

@@ -36,7 +36,8 @@ struct RemoteRouteTarget {
     std::string peerId;
     std::string peerAddress;
     std::string targetAddress;
-    std::string connectAddress;
+    // Empty means the local proxy address.
+    std::string connectAddress{};
     RemoteRouteMode mode = RemoteRouteMode::Proxy;
 };
 
