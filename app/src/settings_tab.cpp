@@ -549,6 +549,18 @@ SettingsTab::SettingsTab() {
                 static_cast<StreamAudioConfiguration>(value));
         });
 
+    const auto updateEncryptionWarning = [this](bool encrypt) {
+        encryptVideoWarning->setVisibility(encrypt ? brls::Visibility::GONE
+                                                   : brls::Visibility::VISIBLE);
+    };
+    encryptVideo->init("settings/encrypt_video"_i18n,
+                       Settings::instance().encrypt_video(),
+                       [updateEncryptionWarning](bool value) {
+                           Settings::instance().set_encrypt_video(value);
+                           updateEncryptionWarning(value);
+                       });
+    updateEncryptionWarning(Settings::instance().encrypt_video());
+
     terminateAppOnDisconnect->init(
         "settings/terminate_app_on_disconnect"_i18n,
         Settings::instance().terminate_app_on_disconnect(), [](bool value) {
@@ -573,6 +585,15 @@ SettingsTab::SettingsTab() {
                            });
                        });
                    });
+
+    reportedControllerType->init(
+        "settings/reported_controller_type"_i18n,
+        {"settings/reported_controller_type_auto"_i18n, "Xbox", "PlayStation", "Nintendo"},
+        static_cast<int>(Settings::instance().reported_controller_type()),
+        [](int selected) {
+            Settings::instance().set_reported_controller_type(
+                reported_controller_type_from_int(selected));
+        });
 
     std::vector<std::string> layouts;
     for (KeyMappingLayout layout : *Settings::instance().get_mapping_laouts())
@@ -1013,6 +1034,14 @@ SettingsTab::SettingsTab() {
                           Settings::instance().swap_mouse_scroll(),
                           [this](bool value) {
                               Settings::instance().set_swap_mouse_scroll(value);
+                          });
+
+    twoFingerScroll->init("settings/two_finger_scroll"_i18n,
+                          artemis::input::InputSettingsStore::instance().pointer().twoFingerScroll,
+                          [](bool value) {
+                              auto pointer = artemis::input::InputSettingsStore::instance().pointer();
+                              pointer.twoFingerScroll = value;
+                              artemis::input::InputSettingsStore::instance().setPointer(pointer);
                           });
 
     swapMouseSticks->init("settings/swap_mouse_sticks"_i18n,

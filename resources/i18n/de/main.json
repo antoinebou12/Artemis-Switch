@@ -146,6 +146,8 @@
         "title": "Mauseingabemodus"
     },
     "settings": {
+        "encrypt_video": "Video verschlüsseln (nächster Stream)",
+        "encrypt_video_warning": "Aus: Über das Internet gesendetes Video wird nur verschlüsselt, wenn der PC es verlangt",
         "audio_backend": "Audio driver",
         "av1": "AV1 (Experimentell)",
         "buttons": {
@@ -200,6 +202,8 @@
         "power_battery_saver": "Energiesparen",
         "power_performance": "Leistung",
         "quality": "Qualität",
+        "reported_controller_type": "Gemeldeter Controller-Typ (nächster Stream)",
+        "reported_controller_type_auto": "Automatisch (Standard)",
         "request_hdr": "Request HDR Video (Vibepollo)",
         "resolution": "Auflösung",
         "resolution_native": "Nativ",
@@ -223,6 +227,7 @@
         "swap_ui": "/ und / für UI tauschen",
         "system_button_duplication_error": "Another action already uses this button.",
         "touchscreen_mouse_mode": "Touchscreen mode",
+        "two_finger_scroll": "Scrollen mit zwei Fingern",
         "use_hw_decoding": "Enable hardware acceleration",
         "use_system_button": "Use system button",
         "usops": "Optimale Streameinstellungen benutzen",
@@ -250,6 +255,7 @@
         "oversize_keyframes": "Die Keyframes des Hosts sind zu groß für den Decoder. Senke die Bitrate.",
         "show_logs": "Protokolle anzeigen",
         "terminate": "Programm beenden",
+        "terminate_confirm": "Das Programm auf dem PC beenden?\n\nJeder nicht gespeicherte Fortschritt könnte verloren gehen",
         "volume": "Lautstärke",
         "bad_connection": "Schlechte Verbindung"
     },

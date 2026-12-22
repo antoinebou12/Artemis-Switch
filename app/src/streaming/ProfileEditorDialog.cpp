@@ -842,6 +842,8 @@ void openProfileEditor(const std::string& profileId,
     addHeader(content, "artemis/settings/profile_section_stream"_i18n);
     addBool(content, "settings/usops"_i18n, draft->sops,
             [draft](bool v) { draft->sops = v; });
+    addBool(content, "settings/encrypt_video"_i18n, draft->encryptVideo,
+            [draft](bool v) { draft->encryptVideo = v; });
     addBool(content, "settings/terminate_app_on_disconnect"_i18n,
             draft->terminateAppOnDisconnect,
             [draft](bool v) { draft->terminateAppOnDisconnect = v; });
@@ -989,6 +991,31 @@ void openProfileEditor(const std::string& profileId,
             [draft](bool v) { draft->swapUiAb = v; });
     addBool(content, "settings/swap_ui_xy"_i18n, draft->swapUiXy,
             [draft](bool v) { draft->swapUiXy = v; });
+
+    // Indices match ReportedControllerType.
+    const std::vector<std::string> controllerTypes = {
+        "settings/reported_controller_type_auto"_i18n, "Xbox", "PlayStation",
+        "Nintendo"};
+    auto* controllerTypeCell = addDetail(
+        content, "settings/reported_controller_type"_i18n,
+        controllerTypes[static_cast<size_t>(draft->reportedControllerType)]);
+    controllerTypeCell->registerClickAction(
+        [draft, controllerTypeCell, controllerTypes](brls::View*) {
+            auto* dropdown = new brls::Dropdown(
+                "settings/reported_controller_type"_i18n, controllerTypes,
+                [draft, controllerTypeCell, controllerTypes](int index) {
+                    if (index < 0 ||
+                        index >= static_cast<int>(controllerTypes.size()))
+                        return;
+                    draft->reportedControllerType =
+                        reported_controller_type_from_int(index);
+                    controllerTypeCell->setDetailText(
+                        controllerTypes[static_cast<size_t>(index)]);
+                },
+                static_cast<int>(draft->reportedControllerType));
+            brls::Application::pushActivity(new brls::Activity(dropdown));
+            return true;
+        });
 
     auto* dzL = addDetail(
         content, "settings/deadzone/stick_left"_i18n,
@@ -1159,6 +1186,8 @@ void openProfileEditor(const std::string& profileId,
             [draft](bool v) { draft->swapMouseKeys = v; });
     addBool(content, "settings/swap_mouse_scroll"_i18n, draft->swapMouseScroll,
             [draft](bool v) { draft->swapMouseScroll = v; });
+    addBool(content, "settings/two_finger_scroll"_i18n, draft->twoFingerScroll,
+            [draft](bool v) { draft->twoFingerScroll = v; });
     addBool(content, "settings/swap_mouse_sticks"_i18n, draft->swapMouseSticks,
             [draft](bool v) { draft->swapMouseSticks = v; });
     addMouseSpeedSlider(content, draft);

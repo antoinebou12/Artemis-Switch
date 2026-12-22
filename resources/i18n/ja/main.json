@@ -146,6 +146,8 @@
         "title": "マウス入力モード"
     },
     "settings": {
+        "encrypt_video": "映像を暗号化（次回のストリーム）",
+        "encrypt_video_warning": "オフ：PCが要求しない限り、インターネット経由の映像は暗号化されません",
         "audio_backend": "Audio driver",
         "av1": "AV1 (実験的)",
         "buttons": {
@@ -200,6 +202,8 @@
         "power_battery_saver": "バッテリー節約",
         "power_performance": "パフォーマンス",
         "quality": "品質",
+        "reported_controller_type": "通知するコントローラーの種類（次回の配信から）",
+        "reported_controller_type_auto": "自動（デフォルト）",
         "request_hdr": "Request HDR Video (Vibepollo)",
         "resolution": "解像度",
         "resolution_native": "ネイティブ",
@@ -223,6 +227,7 @@
         "swap_ui": "UI の / と / を入替",
         "system_button_duplication_error": "Another action already uses this button.",
         "touchscreen_mouse_mode": "Touchscreen mode",
+        "two_finger_scroll": "2本指スクロール",
         "use_hw_decoding": "Enable hardware acceleration",
         "use_system_button": "Use system button",
         "usops": "ストリーミングの最適な再生可能な設定を使用する",
@@ -250,6 +255,7 @@
         "oversize_keyframes": "ホストのキーフレームがデコーダーには大きすぎます。ビットレートを下げてください。",
         "show_logs": "ログを表示する",
         "terminate": "アプリを終了します",
+        "terminate_confirm": "PCのアプリを終了しますか?\n\n保存していない進行状況は失われる可能性があります",
         "volume": "音量",
         "bad_connection": "接続が不安定です"
     },

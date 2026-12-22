@@ -194,6 +194,8 @@ json_t* profileToJson(const StreamConfigProfile& profile) {
     json_object_set_new(
         item, "terminate_app_on_disconnect",
         profile.terminateAppOnDisconnect ? json_true() : json_false());
+    json_object_set_new(item, "encrypt_video",
+                        profile.encryptVideo ? json_true() : json_false());
     json_object_set_new(item, "audio_backend",
                         json_string(audioBackendToString(profile.audioBackend)));
     json_object_set_new(item, "volume_amplification",
@@ -220,6 +222,8 @@ json_t* profileToJson(const StreamConfigProfile& profile) {
                         profile.swapMouseKeys ? json_true() : json_false());
     json_object_set_new(item, "swap_mouse_scroll",
                         profile.swapMouseScroll ? json_true() : json_false());
+    json_object_set_new(item, "two_finger_scroll",
+                        profile.twoFingerScroll ? json_true() : json_false());
     json_object_set_new(item, "swap_mouse_sticks",
                         profile.swapMouseSticks ? json_true() : json_false());
     json_object_set_new(item, "mouse_speed_multiplier",
@@ -232,6 +236,9 @@ json_t* profileToJson(const StreamConfigProfile& profile) {
     json_object_set_new(item, "swap_ui_keys",
                         (profile.swapUiAb || profile.swapUiXy) ? json_true()
                                                                : json_false());
+    json_object_set_new(
+        item, "reported_controller_type",
+        json_integer(static_cast<int>(profile.reportedControllerType)));
     json_object_set_new(item, "deadzone_left",
                         json_real(static_cast<double>(profile.deadzoneLeft)));
     json_object_set_new(item, "deadzone_right",
@@ -357,6 +364,8 @@ StreamConfigProfile profileFromJson(json_t* object) {
         profile.sops = jsonToBool(sops);
     if (json_t* terminate = json_object_get(object, "terminate_app_on_disconnect"))
         profile.terminateAppOnDisconnect = jsonToBool(terminate);
+    if (json_t* encryptVideo = json_object_get(object, "encrypt_video"))
+        profile.encryptVideo = jsonToBool(encryptVideo);
     if (json_t* audioBackend = json_object_get(object, "audio_backend");
         json_is_string(audioBackend))
         profile.audioBackend =
@@ -409,6 +418,8 @@ StreamConfigProfile profileFromJson(json_t* object) {
         profile.swapMouseKeys = jsonToBool(swapKeys);
     if (json_t* swapScroll = json_object_get(object, "swap_mouse_scroll"))
         profile.swapMouseScroll = jsonToBool(swapScroll);
+    if (json_t* twoFingerScroll = json_object_get(object, "two_finger_scroll"))
+        profile.twoFingerScroll = jsonToBool(twoFingerScroll);
     if (json_t* swapSticks = json_object_get(object, "swap_mouse_sticks"))
         profile.swapMouseSticks = jsonToBool(swapSticks);
     if (json_t* mouseSpeed = json_object_get(object, "mouse_speed_multiplier");
@@ -425,6 +436,11 @@ StreamConfigProfile profileFromJson(json_t* object) {
         profile.swapUiAb = jsonToBool(swapUiAb);
     if (json_t* swapUiXy = json_object_get(object, "swap_ui_xy"))
         profile.swapUiXy = jsonToBool(swapUiXy);
+    if (json_t* controllerType =
+            json_object_get(object, "reported_controller_type");
+        json_is_integer(controllerType))
+        profile.reportedControllerType =
+            reported_controller_type_from_int(json_integer_value(controllerType));
     profile.deadzoneLeft =
         jsonToFloat(json_object_get(object, "deadzone_left"),
                     profile.deadzoneLeft);
@@ -465,6 +481,7 @@ void applyProfileToSettings(const StreamConfigProfile& profile, bool persist) {
     settings.set_play_audio(profile.playAudioOnPc);
     settings.set_sops(profile.sops);
     settings.set_terminate_app_on_disconnect(profile.terminateAppOnDisconnect);
+    settings.set_encrypt_video(profile.encryptVideo);
     settings.set_audio_backend(profile.audioBackend);
     settings.set_volume_amplification(profile.volumeAmplification);
     settings.set_volume(profile.volume);
@@ -480,6 +497,7 @@ void applyProfileToSettings(const StreamConfigProfile& profile, bool persist) {
     settings.set_swap_ui_xy(profile.swapUiXy);
     brls::Application::setSwapABInputKeys(profile.swapUiAb);
     brls::Application::setSwapXYInputKeys(profile.swapUiXy);
+    settings.set_reported_controller_type(profile.reportedControllerType);
     settings.set_deadzone_stick_left(profile.deadzoneLeft);
     settings.set_deadzone_stick_right(profile.deadzoneRight);
     settings.set_rumble_force(profile.rumbleForce);
@@ -534,6 +552,7 @@ void applyProfileToSettings(const StreamConfigProfile& profile, bool persist) {
 
     auto pointer = artemis::input::InputSettingsStore::instance().pointer();
     pointer.mode = profile.pointerMode;
+    pointer.twoFingerScroll = profile.twoFingerScroll;
     artemis::input::InputSettingsStore::instance().setPointer(pointer, persist);
 }
 
@@ -632,6 +651,7 @@ StreamConfigProfileStore::snapshotFromSettings(const std::string& name) {
     profile.playAudioOnPc = settings.play_audio();
     profile.sops = settings.sops();
     profile.terminateAppOnDisconnect = settings.terminate_app_on_disconnect();
+    profile.encryptVideo = settings.encrypt_video();
     profile.audioBackend = settings.audio_backend();
     profile.volumeAmplification = settings.get_volume_amplification();
     profile.volume = settings.get_volume();
@@ -644,10 +664,13 @@ StreamConfigProfileStore::snapshotFromSettings(const std::string& name) {
         legacyTouchscreenFromPointerMode(profile.pointerMode);
     profile.swapMouseKeys = settings.swap_mouse_keys();
     profile.swapMouseScroll = settings.swap_mouse_scroll();
+    profile.twoFingerScroll =
+        artemis::input::InputSettingsStore::instance().pointer().twoFingerScroll;
     profile.swapMouseSticks = settings.swap_mouse_sticks();
     profile.mouseSpeedMultiplier = settings.get_mouse_speed_multiplier();
     profile.swapUiAb = settings.swap_ui_ab();
     profile.swapUiXy = settings.swap_ui_xy();
+    profile.reportedControllerType = settings.reported_controller_type();
     profile.deadzoneLeft = settings.get_deadzone_stick_left();
     profile.deadzoneRight = settings.get_deadzone_stick_right();
     profile.rumbleForce = settings.get_rumble_force();

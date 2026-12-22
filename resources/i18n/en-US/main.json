@@ -466,6 +466,8 @@
         "title": "Mouse input mode"
     },
     "settings": {
+        "encrypt_video": "Encrypt video (next stream)",
+        "encrypt_video_warning": "Off: video sent over the internet is not encrypted unless the PC requires it",
         "audio_backend": "Audio driver",
         "av1": "AV1 (Experimental)",
         "buttons": {
@@ -576,6 +578,8 @@
         "audio_51_surround": "5.1 surround (downmixed on Switch)",
         "terminate_app_on_disconnect": "Quit host app on disconnect",
         "quality": "Quality",
+        "reported_controller_type": "Reported controller type (next stream)",
+        "reported_controller_type_auto": "Automatic (Default)",
         "request_hdr": "Request HDR Video (Vibepollo)",
         "resolution": "Resolution",
         "resolution_native": "Native",
@@ -603,6 +607,7 @@
         "swap_ui": "Swap / and / for UI",
         "system_button_duplication_error": "Another action already uses this button.",
         "touchscreen_mouse_mode": "Touchscreen mode",
+        "two_finger_scroll": "Two-finger scrolling",
         "use_hw_decoding": "Enable hardware acceleration",
         "use_system_button": "Use system button",
         "usops": "Optimize game settings on the PC",
@@ -636,6 +641,7 @@
         "oversize_keyframes": "The host's keyframes are too big for the decoder. Lower the bitrate.",
         "show_logs": "Show logs",
         "terminate": "Terminate app",
+        "terminate_confirm": "Terminate the app on the PC?\n\nAll unsaved progress could be lost",
         "volume": "Volume",
         "bad_connection": "Poor connection"
     },

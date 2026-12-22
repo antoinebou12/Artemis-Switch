@@ -174,6 +174,8 @@
         "title": "Modo de entrada ratón"
     },
     "settings": {
+        "encrypt_video": "Cifrar el vídeo (próxima transmisión)",
+        "encrypt_video_warning": "Desactivado: el vídeo enviado por Internet no se cifra salvo que el PC lo exija",
         "audio_backend": "Audio driver",
         "av1": "AV1 (Experimental)",
         "buttons": {
@@ -228,6 +230,8 @@
         "power_battery_saver": "Ahorro de batería",
         "power_performance": "Rendimiento",
         "quality": "Calidad",
+        "reported_controller_type": "Tipo de mando notificado (próxima transmisión)",
+        "reported_controller_type_auto": "Automático (por defecto)",
         "request_hdr": "Request HDR Video (Vibepollo)",
         "resolution": "Resolución",
         "resolution_native": "Nativa",
@@ -251,6 +255,7 @@
         "swap_ui": "Intercambiar / y / para la UI",
         "system_button_duplication_error": "Another action already uses this button.",
         "touchscreen_mouse_mode": "Touchscreen mode",
+        "two_finger_scroll": "Desplazamiento con dos dedos",
         "use_hw_decoding": "Enable hardware acceleration",
         "use_system_button": "Use system button",
         "usops": "Usar ajustes óptimos para la transmisión",
@@ -344,6 +349,7 @@
         "oversize_keyframes": "Los fotogramas clave del host son demasiado grandes para el decodificador. Baja la tasa de bits.",
         "show_logs": "Mostrar logs",
         "terminate": "Cerrar aplicación",
+        "terminate_confirm": "¿Terminar la aplicación en el PC?\n\nSe podría perder todo el progreso sin guardar",
         "volume": "Volumen",
         "bad_connection": "Mala conexión"
     },

@@ -146,6 +146,8 @@
         "title": "마우스 입력 모드"
     },
     "settings": {
+        "encrypt_video": "영상 암호화(다음 스트림부터)",
+        "encrypt_video_warning": "끔: PC가 요구하지 않는 한 인터넷으로 전송되는 영상은 암호화되지 않습니다",
         "audio_backend": "오디오 드라이버",
         "av1": "AV1 (실험용)",
         "buttons": {
@@ -200,6 +202,8 @@
         "power_battery_saver": "배터리 절약",
         "power_performance": "성능",
         "quality": "품질",
+        "reported_controller_type": "보고할 컨트롤러 유형 (다음 스트림부터)",
+        "reported_controller_type_auto": "자동 (기본)",
         "request_hdr": "HDR 비디오 요청 (Vibepollo)",
         "resolution": "해상도",
         "resolution_native": "기본",
@@ -223,6 +227,7 @@
         "swap_ui": "UI용 / 및 / 교체",
         "system_button_duplication_error": "다른 작업이 이미 이 시스템 버튼을 사용하고 있습니다.",
         "touchscreen_mouse_mode": "터치스크린 모드",
+        "two_finger_scroll": "두 손가락 스크롤",
         "use_hw_decoding": "하드웨어 가속 활성화",
         "use_system_button": "Use system button",
         "usops": "스트리밍 최적 재생 설정 사용",
@@ -250,6 +255,7 @@
         "oversize_keyframes": "호스트의 키프레임이 디코더에 비해 너무 큽니다. 비트레이트를 낮추세요.",
         "show_logs": "정보 표시",
         "terminate": "앱 종료",
+        "terminate_confirm": "PC의 앱을 종료하시겠습니까?\n\n저장하지 않은 진행 상황이 사라질 수 있습니다",
         "volume": "볼륨",
         "bad_connection": "연결 상태가 좋지 않습니다"
     },

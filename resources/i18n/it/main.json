@@ -146,6 +146,8 @@
         "title": "Modalità input del mouse"
     },
     "settings": {
+        "encrypt_video": "Cripta il video (prossimo stream)",
+        "encrypt_video_warning": "Disattivato: il video inviato via Internet non è criptato, a meno che il PC lo richieda",
         "audio_backend": "Audio driver",
         "av1": "AV1 (Experimental)",
         "buttons": {
@@ -200,6 +202,8 @@
         "power_battery_saver": "Risparmio batteria",
         "power_performance": "Prestazioni",
         "quality": "Qualità",
+        "reported_controller_type": "Tipo di controller segnalato (prossimo stream)",
+        "reported_controller_type_auto": "Automatico (predefinito)",
         "request_hdr": "Request HDR Video (Vibepollo)",
         "resolution": "Risoluzione",
         "resolution_native": "Nativa",
@@ -223,6 +227,7 @@
         "swap_ui": "Inverti / e / per l'UI",
         "system_button_duplication_error": "Another action already uses this button.",
         "touchscreen_mouse_mode": "Touchscreen mode",
+        "two_finger_scroll": "Scorrimento a due dita",
         "use_hw_decoding": "Enable hardware acceleration",
         "use_system_button": "Use system button",
         "usops": "Usa le Migliori Impostazioni Riproducibili per lo streaming",
@@ -250,6 +255,7 @@
         "oversize_keyframes": "I fotogrammi chiave dell'host sono troppo grandi per il decoder. Riduci il bitrate.",
         "show_logs": "Mostra log",
         "terminate": "Termina app",
+        "terminate_confirm": "Terminare l'app sul PC?\n\nTutti i progressi non salvati potrebbero andare persi",
         "volume": "Volume",
         "bad_connection": "Connessione debole"
     },

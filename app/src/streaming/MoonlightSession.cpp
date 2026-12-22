@@ -8,6 +8,7 @@
 #include "borealis.hpp"
 #include "../features/stream/AdvancedStreamOptionsStore.hpp"
 #include "../features/stream/FrameRateOptions.hpp"
+#include "../features/stream/StreamEncryption.hpp"
 #include "../features/stream/VideoCodecFormats.hpp"
 #include <string.h>
 

@@ -77,6 +77,7 @@ struct StreamConfigProfile {
     // Stream / network
     bool sops = false;
     bool terminateAppOnDisconnect = false;
+    bool encryptVideo = true;
 
     // Keyboard
     KeyboardType keyboardType = COMPACT;
@@ -89,12 +90,15 @@ struct StreamConfigProfile {
         artemis::input::PointerMode::TrackpadNatural;
     bool swapMouseKeys = false;
     bool swapMouseScroll = false;
+    bool twoFingerScroll = true;
     bool swapMouseSticks = false;
     int mouseSpeedMultiplier = 47;
 
     // Controller
     bool swapUiAb = false;
     bool swapUiXy = false;
+    ReportedControllerType reportedControllerType =
+        ReportedControllerType::AUTOMATIC;
     float deadzoneLeft = 0.0f;
     float deadzoneRight = 0.0f;
     float rumbleForce = 1.0f;
@@ -109,7 +113,7 @@ struct StreamConfigProfile {
 
 class StreamConfigProfileStore {
 public:
-    static constexpr int SchemaVersion = 14;
+    static constexpr int SchemaVersion = 15;
     static StreamConfigProfileStore& instance();
 
     const std::vector<StreamConfigProfile>& list();

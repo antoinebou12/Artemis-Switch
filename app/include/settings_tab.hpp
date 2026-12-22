@@ -41,10 +41,13 @@ class SettingsTab : public brls::Box {
     BRLS_BIND(brls::BooleanCell, pcAudio, "pcAudio");
     BRLS_BIND(brls::SelectorCell, streamAudioConfiguration,
               "stream_audio_configuration");
+    BRLS_BIND(brls::BooleanCell, encryptVideo, "encrypt_video");
+    BRLS_BIND(brls::Header, encryptVideoWarning, "encrypt_video_warning");
     BRLS_BIND(brls::BooleanCell, terminateAppOnDisconnect,
               "terminate_app_on_disconnect");
     BRLS_BIND(brls::BooleanCell, swapUiAb, "swap_ui_ab");
     BRLS_BIND(brls::BooleanCell, swapUiXy, "swap_ui_xy");
+    BRLS_BIND(brls::SelectorCell, reportedControllerType, "reported_controller_type");
     BRLS_BIND(brls::DetailCell, swapGame, "swap_game");
     BRLS_BIND(brls::DetailCell, halfconMapping, "halfcon_mapping");
     BRLS_BIND(brls::DetailCell, deadzoneStickLeft, "dead_zone_stick_left");
@@ -71,6 +74,7 @@ class SettingsTab : public brls::Box {
     BRLS_BIND(brls::BooleanCell, touchscreenMouseMode, "touchscreen_mouse_mode");
     BRLS_BIND(brls::BooleanCell, swapMouseKeys, "swap_mouse_keys");
     BRLS_BIND(brls::BooleanCell, swapMouseScroll, "swap_mouse_scroll");
+    BRLS_BIND(brls::BooleanCell, twoFingerScroll, "two_finger_scroll");
     BRLS_BIND(brls::BooleanCell, swapMouseSticks, "swap_mouse_sticks");
     BRLS_BIND(brls::Header, mouseSpeedHeader, "mouse_speed_header");
     BRLS_BIND(brls::Slider, mouseSpeedSlider, "mouse_speed_slider");

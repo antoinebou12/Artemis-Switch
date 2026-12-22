@@ -146,6 +146,8 @@
         "title": "Modo mouse"
     },
     "settings": {
+        "encrypt_video": "Criptografar vídeo (próxima transmissão)",
+        "encrypt_video_warning": "Desativado: o vídeo enviado pela Internet não é criptografado, a menos que o PC exija",
         "audio_backend": "Audio driver",
         "av1": "AV1 (Experimental)",
         "buttons": {
@@ -200,6 +202,8 @@
         "power_battery_saver": "Economia de bateria",
         "power_performance": "Desempenho",
         "quality": "Qualidade",
+        "reported_controller_type": "Tipo de controle informado (próxima transmissão)",
+        "reported_controller_type_auto": "Automático (padrão)",
         "request_hdr": "Request HDR Video (Vibepollo)",
         "resolution": "Resolução",
         "resolution_native": "Nativa",
@@ -223,6 +227,7 @@
         "swap_ui": "Trocar / e / na UI",
         "system_button_duplication_error": "Another action already uses this button.",
         "touchscreen_mouse_mode": "Touchscreen mode",
+        "two_finger_scroll": "Rolagem com dois dedos",
         "use_hw_decoding": "Enable hardware acceleration",
         "use_system_button": "Use system button",
         "usops": "Usar configurações de jogo otimizadas",
@@ -250,6 +255,7 @@
         "oversize_keyframes": "Os quadros-chave do host são grandes demais para o decodificador. Reduza a taxa de bits.",
         "show_logs": "Mostrar logs",
         "terminate": "Encerrar aplicativo",
+        "terminate_confirm": "Encerrar o app no PC?\n\nTodo o progresso não salvo pode ser perdido",
         "volume": "Volume",
         "bad_connection": "Conexão ruim"
     },

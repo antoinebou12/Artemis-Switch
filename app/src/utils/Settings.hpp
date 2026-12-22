@@ -57,6 +57,17 @@ enum class StreamStatsMode : int { OFF, COMPACT, DETAILED };
 
 enum class PowerProfile : int { AUTO, BATTERY_SAVER, PERFORMANCE };
 
+// Values match the controller type identifiers in the Moonlight protocol.
+enum class ReportedControllerType : int { AUTOMATIC = 0, XBOX = 1, PLAYSTATION = 2, NINTENDO = 3 };
+
+// Settings and profile files can hold anything; unknown values are automatic.
+inline ReportedControllerType reported_controller_type_from_int(long long value) {
+    return value >= static_cast<int>(ReportedControllerType::AUTOMATIC) &&
+                   value <= static_cast<int>(ReportedControllerType::NINTENDO)
+               ? static_cast<ReportedControllerType>(value)
+               : ReportedControllerType::AUTOMATIC;
+}
+
 struct KeyMappingLayout {
     std::string title;
     bool editable;
@@ -478,6 +489,13 @@ class Settings : public Singleton<Settings> {
         return m_terminate_app_on_disconnect;
     }
 
+    void set_encrypt_video(bool encrypt_video) {
+        m_encrypt_video = encrypt_video;
+    }
+    [[nodiscard]] bool encrypt_video() const {
+        return m_encrypt_video;
+    }
+
     void set_write_log(bool write_log) { m_write_log = write_log; }
     [[nodiscard]] bool write_log() const { return m_write_log; }
 
@@ -594,6 +612,9 @@ class Settings : public Singleton<Settings> {
     void set_deadzone_stick_right(float deadzone) { m_deadzone_stick_right = deadzone; }
     [[nodiscard]] float get_deadzone_stick_right() const { return m_deadzone_stick_right; }
 
+    [[nodiscard]] ReportedControllerType reported_controller_type() const { return m_reported_controller_type; }
+    void set_reported_controller_type(ReportedControllerType type) { m_reported_controller_type = type; }
+
     int get_current_mapping_layout();
     void set_current_mapping_layout(int layout) { m_current_mapping_layout = layout; }
 #ifdef __SWITCH__
@@ -663,6 +684,7 @@ class Settings : public Singleton<Settings> {
     HostDeviceOs m_host_device_os = HostDeviceOs::Windows;
     StreamAudioConfiguration m_stream_audio_configuration = STREAM_AUDIO_STEREO;
     bool m_terminate_app_on_disconnect = false;
+    bool m_encrypt_video = true;
     bool m_write_log = false;
     bool m_swap_ui_ab = false;
     bool m_swap_ui_xy = false;
@@ -675,6 +697,7 @@ class Settings : public Singleton<Settings> {
     bool m_disable_overlay_swipe = false;
     bool m_swap_mouse_sticks = false;
     int m_rumble_force = 100;
+    ReportedControllerType m_reported_controller_type = ReportedControllerType::AUTOMATIC;
     int m_volume = 100;
     bool m_use_hw_decoding = true;
     KeyboardType m_keyboard_type = COMPACT;

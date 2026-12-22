@@ -58,4 +58,8 @@ bool isAbsoluteMode(PointerMode mode) {
     return mode == PointerMode::Absolute || mode == PointerMode::AbsoluteSwapped;
 }
 
+bool panMovesPointer(const PointerSettings& settings, std::size_t fingers) {
+    return settings.twoFingerScroll || fingers < 2;
+}
+
 } // namespace artemis::input

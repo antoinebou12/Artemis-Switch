@@ -16,6 +16,17 @@ int main() {
     assert(parsed == PointerMode::MultiTouch);
     assert(!pointerModeFromName("shell-command", parsed));
 
+    // Two-finger scrolling is on unless turned off, and then a multi-finger
+    // drag must not move the pointer either.
+    PointerSettings scrolling;
+    assert(scrolling.twoFingerScroll);
+    assert(panMovesPointer(scrolling, 1) && panMovesPointer(scrolling, 2));
+    scrolling.twoFingerScroll = false;
+    scrolling = validatePointerSettings(scrolling);
+    assert(!scrolling.twoFingerScroll);
+    assert(panMovesPointer(scrolling, 0) && panMovesPointer(scrolling, 1));
+    assert(!panMovesPointer(scrolling, 2) && !panMovesPointer(scrolling, 3));
+
     PointerSettings invalid;
     invalid.sensitivityX = -4.0f;
     invalid.sensitivityY = 20.0f;

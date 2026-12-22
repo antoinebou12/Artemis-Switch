@@ -146,6 +146,8 @@
         "title": "鼠标输入模式"
     },
     "settings": {
+        "encrypt_video": "加密视频（下次串流生效）",
+        "encrypt_video_warning": "关闭：除非电脑要求，否则通过互联网传输的视频不会加密",
         "audio_backend": "音频驱动",
         "av1": "AV1 (实验性)",
         "buttons": {
@@ -200,6 +202,8 @@
         "power_battery_saver": "省电",
         "power_performance": "性能",
         "quality": "串流质量",
+        "reported_controller_type": "上报的手柄类型（下次串流生效）",
+        "reported_controller_type_auto": "自动（默认）",
         "request_hdr": "请求 HDR 视频 (Vibepollo)",
         "resolution": "分辨率",
         "resolution_native": "原生",
@@ -223,6 +227,7 @@
         "swap_ui": "在界面中对调 / 和 /",
         "system_button_duplication_error": "系统按键被占用",
         "touchscreen_mouse_mode": "触摸屏模式",
+        "two_finger_scroll": "双指滚动",
         "use_hw_decoding": "启用硬件加速",
         "use_system_button": "使用系统按键",
         "usops": "使用串流优化设置",
@@ -250,6 +255,7 @@
         "oversize_keyframes": "主机的关键帧对解码器来说太大。请降低码率。",
         "show_logs": "显示日志",
         "terminate": "终止应用程序",
+        "terminate_confirm": "要结束电脑上的应用吗？\n\n未保存的进度可能会丢失",
         "volume": "音量",
         "bad_connection": "连接不佳"
     },

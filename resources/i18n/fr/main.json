@@ -466,6 +466,8 @@
         "title": "Mode souris"
     },
     "settings": {
+        "encrypt_video": "Chiffrer la vidéo (prochaine diffusion)",
+        "encrypt_video_warning": "Désactivé : la vidéo envoyée par Internet n'est pas chiffrée, sauf si le PC l'exige",
         "audio_backend": "Driver audio",
         "av1": "AV1 (Expérimental)",
         "buttons": {
@@ -556,6 +558,8 @@
         "audio_51_surround": "Surround 5.1 (downmix sur Switch)",
         "terminate_app_on_disconnect": "Quitter l'app hôte à la déconnexion",
         "quality": "Qualité",
+        "reported_controller_type": "Type de manette signalé (prochain stream)",
+        "reported_controller_type_auto": "Automatique (défaut)",
         "request_hdr": "Demander une vidéo HDR (Vibepollo)",
         "resolution": "Résolution",
         "resolution_native": "Native",
@@ -583,6 +587,7 @@
         "swap_ui": "Inverser / et / dans l'interface",
         "system_button_duplication_error": "Une autre action utilise déjà ce bouton système.",
         "touchscreen_mouse_mode": "Mode écran tactile",
+        "two_finger_scroll": "Défilement à deux doigts",
         "use_hw_decoding": "Activer l'accélération matérielle",
         "use_system_button": "Utiliser un bouton système",
         "usops": "Optimiser les réglages du jeu sur le PC",
@@ -636,6 +641,7 @@
         "oversize_keyframes": "Les images clés de l'hôte sont trop grandes pour le décodeur. Réduisez le débit.",
         "show_logs": "Voir les logs",
         "terminate": "Fermer l'application",
+        "terminate_confirm": "Terminer l'application sur le PC ?\n\nToute progression non sauvegardée pourrait être perdue",
         "volume": "Volume",
         "bad_connection": "Mauvaise connexion"
     },

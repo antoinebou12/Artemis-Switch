@@ -146,6 +146,8 @@
         "title": "滑鼠輸入模式"
     },
     "settings": {
+        "encrypt_video": "加密影像（下次串流生效）",
+        "encrypt_video_warning": "關閉：除非電腦要求，否則透過網際網路傳輸的影像不會加密",
         "audio_backend": "音頻驅動",
         "av1": "AV1 (實驗性)",
         "buttons": {
@@ -200,6 +202,8 @@
         "power_battery_saver": "省電",
         "power_performance": "效能",
         "quality": "串流質量",
+        "reported_controller_type": "回報的手把類型（下次串流生效）",
+        "reported_controller_type_auto": "自動（預設）",
         "request_hdr": "Request HDR Video (Vibepollo)",
         "resolution": "解析度",
         "resolution_native": "原生",
@@ -223,6 +227,7 @@
         "swap_ui": "在介面中對調 / 和 /",
         "system_button_duplication_error": "Another action already uses this button.",
         "touchscreen_mouse_mode": "觸摸屏模式",
+        "two_finger_scroll": "雙指捲動",
         "use_hw_decoding": "啟用硬體加速",
         "use_system_button": "Use system button",
         "usops": "使用串流最佳化設定",
@@ -250,6 +255,7 @@
         "oversize_keyframes": "主機的關鍵影格對解碼器來說太大。請降低位元率。",
         "show_logs": "顯示日誌",
         "terminate": "終止應用程式",
+        "terminate_confirm": "要結束電腦上的應用程式嗎？\n\n未儲存的進度可能會遺失",
         "volume": "音量",
         "bad_connection": "連線不佳"
     },

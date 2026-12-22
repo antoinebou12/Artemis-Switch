@@ -48,6 +48,13 @@
 #include <SDL2/SDL.h>
 #endif
 
+#ifdef __SWITCH__
+// What moonlight-common-c agreed with the host. It has no public accessor, and
+// only builds that link the library statically can count on the symbol.
+extern "C" uint32_t EncryptionFeaturesEnabled;
+static constexpr uint32_t kVideoEncryptionFeature = 0x02; // SS_ENC_VIDEO
+#endif
+
 using namespace brls;
 
 namespace {
@@ -356,7 +363,8 @@ StreamingView::StreamingView(const Host& host, const AppInfo& app) : host(host),
     scrollTouchRecognizer = new TwoFingerScrollGestureRecognizer(
         [this](TwoFingerScrollState state) {
             const auto& pointer = artemis::input::InputSettingsStore::instance().pointer();
-            if (!artemis::input::isTrackpadMode(pointer.mode)) return;
+            if (!artemis::input::isTrackpadMode(pointer.mode) ||
+                !pointer.twoFingerScroll) return;
 
             if (state.state == brls::GestureState::START)
                 this->touchScrollCounter = 0;
@@ -729,6 +737,11 @@ std::string StreamingView::buildStatsText() {
                               stats->video_decode_stats.current_decoder_delay, 2,
                               stats->video_decode_stats.session_decoder_delay, 2,
                               stats->video_render_stats.rendering_time, 2);
+
+#ifdef __SWITCH__
+    statistics += fmt::format("Video encryption: {}\n",
+                              (EncryptionFeaturesEnabled & kVideoEncryptionFeature) ? "on" : "off");
+#endif
 
     if (stats->video_render_stats.gpu_timed_frames > 0) {
         statistics += fmt::format("Average GPU render time: {:.{}f} ms\n",
