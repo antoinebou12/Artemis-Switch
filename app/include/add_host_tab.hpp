@@ -32,7 +32,7 @@ class AddHostTab : public brls::Box
     static void pairHost(const Host& host,
                          const std::function<void(bool)>& finished);
 
-  private:
+private:
     void findHost();
     void stopSearchHost();
     void connectHost(const Host& host);

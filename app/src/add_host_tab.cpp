@@ -643,7 +643,7 @@ void AddHostTab::pairHost(const Host& host,
     auto* label = (brls::Label*)dialog->getView("loading_text");
     std::string text = label->getFullText();
     brls::Time deadline = brls::getCPUTimeUsec() +
-        (brls::Time)HTTPRequestTimeoutPairing * 1000000;
+                          (brls::Time)HTTPRequestTimeoutPairing * 1000000;
     label->setText(text + "\n" + pin_expires_text(deadline));
     countdown->setCallback([label, text, deadline] {
         label->setText(text + "\n" + pin_expires_text(deadline));
