@@ -14,7 +14,9 @@ fi
 
 mkdir -p "$out_dir"
 out_dir="$(cd "$out_dir" && pwd)"
-stage_dir="$(mktemp -d)"
+# A recursive checkout is several gigabytes and /tmp may be held in memory, so
+# stage on the runner's disk when CI provides one.
+stage_dir="$(mktemp -d "${RUNNER_TEMP:-${TMPDIR:-/tmp}}/artemis-source.XXXXXX")"
 trap 'rm -rf "$stage_dir"' EXIT
 
 rsync -a \
