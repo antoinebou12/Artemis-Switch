@@ -11,6 +11,9 @@ jobs:
     env:
       ANDROID_NDK_VERSION: 29.0.14206865
       ANDROID_CMAKE_VERSION: 3.22.1
+      # The runner's CMake 4 refuses projects that declare support for CMake
+      # older than 3.5, which the pinned vcpkg jansson still does.
+      CMAKE_POLICY_VERSION_MINIMUM: '3.5'
 
     steps:
     - name: Check out repository
