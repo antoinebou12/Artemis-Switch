@@ -27,6 +27,9 @@
                 id="connect"/>
 
             <brls:DetailCell
+                id="pair"/>
+
+            <brls:DetailCell
                 id="remove"
                 lineTop="1px"
                 marginTop="24"/>

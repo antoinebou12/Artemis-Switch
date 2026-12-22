@@ -16,6 +16,7 @@
 #include "remote_access/IRemoteAccessProvider.hpp"
 
 #include <atomic>
+#include <functional>
 #include <memory>
 
 class AddHostTab : public brls::Box
@@ -25,6 +26,11 @@ class AddHostTab : public brls::Box
     ~AddHostTab() override;
 
     static brls::View* create();
+
+    // Pairs with a new PIN and saves the host with the certificate it proved.
+    // `finished` runs exactly once and tells whether the host was saved.
+    static void pairHost(const Host& host,
+                         const std::function<void(bool)>& finished);
 
   private:
     void findHost();

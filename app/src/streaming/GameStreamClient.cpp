@@ -195,14 +195,14 @@ int connect_to_addresses_sync(const std::vector<std::string>& addresses,
             return GS_OK;
         }
 
-        // Another address failing must not hide a changed certificate
-        if (result == GS_CERT_MISMATCH) {
+        // Another address failing must not hide a certificate error
+        if (result == GS_CERT_MISMATCH || result == GS_CERT_UNCHECKED) {
             continue;
         }
 
         result = status;
         error = connectError;
-        if (status == GS_CERT_MISMATCH) {
+        if (status == GS_CERT_MISMATCH || status == GS_CERT_UNCHECKED) {
             continue;
         }
         if (auto identity = artemis::host::probePunktfunkIdentity(address);
@@ -628,10 +628,19 @@ void GameStreamClient::wake_up_host(const Host& host,
                 WakeOnLanManager::wake_up_host(host);
             }
             RemoteRouteLease lease;
-            if (connect_to_addresses_sync(host.connection_addresses(),
-                                          host.serverCert, connectedAddress,
-                                          connectedServer, error,
-                                          lease) == GS_OK) {
+            const int status = connect_to_addresses_sync(
+                host.connection_addresses(), host.serverCert, connectedAddress,
+                connectedServer, error, lease);
+            if (status == GS_CERT_MISMATCH) {
+                // The host is awake, polling on won't bring its old key back
+                brls::sync([callback] {
+                    callback(GSResult<bool>::failure("host/cert_changed"_i18n,
+                                                     GS_CERT_MISMATCH));
+                });
+                return;
+            }
+
+            if (status == GS_OK) {
                 auto& client = GameStreamClient::instance();
                 client.cache_server_data(connectedAddress, connectedServer);
                 client.m_active_addresses[host_key(host)] = connectedAddress;
@@ -768,12 +777,14 @@ void GameStreamClient::pair(const std::string& address, const std::string& pin,
         address, "Firstly call connect()...", callback,
         [this, pin, cancellation](const std::string& cachedAddress,
                                   ServerCallback<bool>& callback) {
+            const bool wasPaired = m_server_data[cachedAddress].paired;
             int status = gs_pair(&m_server_data[cachedAddress], pin.c_str(),
                                  cancellation);
             if (!cancellation.tryComplete()) {
                 // Cancellation may win just after gs_pair's final check. Undo
-                // a completed server-side pairing before releasing its route.
-                if (status == GS_OK) {
+                // a completed server-side pairing before releasing its route,
+                // unless the host was paired to begin with.
+                if (status == GS_OK && !wasPaired) {
                     gs_unpair(&m_server_data[cachedAddress]);
                     m_server_data[cachedAddress].paired = false;
                 }
@@ -789,10 +800,11 @@ void GameStreamClient::pair(const std::string& address, const std::string& pin,
                     status == GS_OK, error);
             }
 
-            brls::sync([this, callback, status, error, cachedAddress,
-                        cancellation] {
-                if (cancellation.isCancellationRequested()) {
-                    release_cancelled_pairing_connection(cachedAddress);
+            brls::sync([this, callback, status, error, cachedAddress] {
+                // Pairing connects without a pin, so nothing may reuse that
+                // connection unless the host proved its certificate.
+                if (status != GS_OK) {
+                    release_failed_pairing_connection(cachedAddress);
                 }
                 if (status == GS_OK) {
                     callback(GSResult<bool>::success(true));
@@ -809,7 +821,7 @@ void GameStreamClient::pair(const Host& host, const std::string& pin,
     pair(active_address(host), pin, callback, cancellation);
 }
 
-void GameStreamClient::release_cancelled_pairing_connection(
+void GameStreamClient::release_failed_pairing_connection(
     const std::string& address) {
     std::vector<RemoteRouteLease> releasedRoutes;
     for (auto route = m_active_routes.begin(); route != m_active_routes.end();) {

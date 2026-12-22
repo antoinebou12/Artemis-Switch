@@ -19,6 +19,7 @@ class HostTab : public brls::Box {
     void reloadHost();
 
     BRLS_BIND(brls::DetailCell, connect, "connect");
+    BRLS_BIND(brls::DetailCell, pair, "pair");
     BRLS_BIND(brls::DetailCell, remove, "remove");
     BRLS_BIND(brls::Header, header, "header");
 
@@ -31,4 +32,6 @@ class HostTab : public brls::Box {
     void createProfileForHost();
     void quickEditProfile();
     void quickDeleteProfile();
+    void askToPairAgain(const std::string& message);
+    void pairAgain();
 };

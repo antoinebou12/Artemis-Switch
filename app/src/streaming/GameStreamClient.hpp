@@ -143,7 +143,7 @@ class GameStreamClient : public Singleton<GameStreamClient> {
                               const std::string& serverCert,
                               ServerCallback<SERVER_DATA>& callback);
     bool prepare_remote_route_for_stream(const std::string& address);
-    void release_cancelled_pairing_connection(const std::string& address);
+    void release_failed_pairing_connection(const std::string& address);
 
     std::map<std::string, SERVER_DATA> m_server_data;
     std::map<std::string, std::string> m_active_addresses;

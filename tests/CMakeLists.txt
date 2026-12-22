@@ -146,6 +146,16 @@ target_include_directories(host_identity_probe_test PRIVATE
 target_compile_features(host_identity_probe_test PRIVATE cxx_std_20)
 add_test(NAME host_identity_probe_test COMMAND host_identity_probe_test)
 
+# Builds the pinning functions extracted from the app sources against fakes.
+# It drives a GCC-style compiler itself, so MSVC builds leave it out.
+find_package(Python3 COMPONENTS Interpreter)
+if(Python3_FOUND AND NOT MSVC)
+    add_test(NAME cert_pinning_test
+             COMMAND "${Python3_EXECUTABLE}"
+                     "${REPO_ROOT}/scripts/test_cert_pinning.py"
+                     "${CMAKE_CXX_COMPILER}")
+endif()
+
 add_executable(present_deadline_test
     "${REPO_ROOT}/tests/present_deadline_test.cpp"
 )

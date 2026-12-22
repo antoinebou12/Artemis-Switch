@@ -178,7 +178,15 @@ int http_request(const std::string& url, Data* data,
     if (!options.pinnedKey.empty() &&
         curl_easy_setopt(curl, CURLOPT_PINNEDPUBLICKEY,
                          options.pinnedKey.c_str()) != CURLE_OK) {
-        brls::Logger::warning("Curl: this TLS backend can't pin the host key");
+        // Never send the request unpinned: the caller asked for this host only
+        brls::Logger::error("Curl: this TLS backend can't pin the host key");
+        if (!options.suppressErrors)
+            gs_set_error("This build can't check the host's certificate");
+        free(http_data->memory);
+        free(http_data);
+        if (headers) curl_slist_free_all(headers);
+        freeCurl(curl);
+        return GS_CERT_UNCHECKED;
     }
 
     CURLcode res = curl_easy_perform(curl);

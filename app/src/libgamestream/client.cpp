@@ -172,7 +172,7 @@ static int load_serverinfo(PSERVER_DATA server, bool https) {
     ret = http_request(url, &data,
                        proxied ? HTTPRequestTimeoutLong : HTTPRequestTimeoutLow,
                        pinned_options(server));
-    if (ret == GS_CERT_MISMATCH) {
+    if (ret == GS_CERT_MISMATCH || ret == GS_CERT_UNCHECKED) {
         goto cleanup;
     } else if (ret != GS_OK) {
         ret = GS_IO_ERROR;
@@ -286,7 +286,8 @@ static int load_server_status(PSERVER_DATA server) {
     // make another request over HTTP if the HTTPS request fails. We can't just use HTTP
     // for everything because it doesn't accurately tell us if we're paired.
     ret = GS_INVALID;
-    for (i = 0; i < 2 && ret != GS_OK && ret != GS_CERT_MISMATCH; i++) {
+    for (i = 0; i < 2 && ret != GS_OK && ret != GS_CERT_MISMATCH &&
+                ret != GS_CERT_UNCHECKED; i++) {
         ret = load_serverinfo(server, i == 0);
     }
 
@@ -353,11 +354,12 @@ static int gs_pair_validate(Data& data, std::string* result) {
 static int gs_pair_cleanup(int ret, PSERVER_DATA server, std::string* result,
                            const CancellationToken& cancellation) {
     const bool cancelled = cancellation.isCancellationRequested();
-    if (ret != GS_OK || cancelled) {
+    // A host that was already paired keeps that pairing when pairing it again
+    // fails, so a wrong PIN doesn't cost the user a working host.
+    if ((ret != GS_OK || cancelled) && !server->paired) {
         gs_unpair(server);
     }
     if (cancelled) {
-        server->paired = false;
         gs_set_error("Pairing cancelled");
         return GS_CANCELLED;
     }
@@ -389,11 +391,6 @@ int gs_pair(PSERVER_DATA server, const char* pin,
     Data data;
     std::string result;
     char url[4096];
-
-    if (server->paired) {
-        gs_set_error("Already paired");
-        return GS_WRONG_STATE;
-    }
 
     if (server->currentGame != 0) {
         gs_set_error(
@@ -618,11 +615,15 @@ int gs_pair(PSERVER_DATA server, const char* pin,
         return gs_pair_cleanup(ret, server, &result, cancellation);
     }
 
+    // The cleanup still needs to know whether the host was paired before this
+    if ((ret = gs_pair_cleanup(ret, server, &result, cancellation)) != GS_OK) {
+        return ret;
+    }
+
     server->paired = true;
     server->serverCert = std::string((char*)serverCert.bytes(), serverCert.size());
     server->pinnedKey = pinnedKey;
-
-    return gs_pair_cleanup(ret, server, &result, cancellation);
+    return GS_OK;
 }
 
 int gs_applist(PSERVER_DATA server, PAPP_LIST* list) {
