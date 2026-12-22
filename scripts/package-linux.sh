@@ -237,9 +237,12 @@ bundle_library_path="${app_dir}/usr/lib"
 if [[ -n "${LD_LIBRARY_PATH:-}" ]]; then
     bundle_library_path+="${bundle_library_path:+:}${LD_LIBRARY_PATH}"
 fi
-if LD_LIBRARY_PATH="$bundle_library_path" ldd "$binary" | grep -q "not found"; then
+# Not piped into grep -q: that stops ldd at the first match, and pipefail would
+# then turn a missing library into a pass.
+linked_libraries="$(LD_LIBRARY_PATH="$bundle_library_path" ldd "$binary")"
+if [[ "$linked_libraries" == *"not found"* ]]; then
     echo "The portable bundle has unresolved dependencies:" >&2
-    LD_LIBRARY_PATH="$bundle_library_path" ldd "$binary" >&2
+    printf '%s\n' "$linked_libraries" >&2
     exit 1
 fi
 
