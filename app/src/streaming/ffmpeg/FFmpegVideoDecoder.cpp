@@ -842,7 +842,6 @@ int FFmpegVideoDecoder::submit_decode_unit(PDECODE_UNIT decode_unit) {
 
         const auto before_decode = clock::now();
 
-
         m_packet->pts = int64_t(decode_unit->presentationTimeUs) * 1000;
         const int decoded_frames = decode(m_ffmpeg_buffer, length);
         if (decoded_frames >= 0) {
