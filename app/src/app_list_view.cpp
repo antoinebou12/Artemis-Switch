@@ -636,6 +636,7 @@ void AppListView::updateAppList() {
                 refreshStreamProfileLabel();
 
                 int currentGame = result.value().currentGame;
+                Logger::info("HOST_DETAILS: currentGame={}", currentGame);
 
                 ASYNC_RETAIN
                 GameStreamClient::instance().applist(
@@ -858,6 +859,7 @@ void AppListView::setCurrentApp(const AppInfo& app) {
 
 void AppListView::willAppear(bool resetState) {
     Box::willAppear(resetState);
+    Logger::info("HOST_DETAILS: refreshing on appear");
     if (artemis::streaming::consumeStreamUiClosed()) {
         pendingPostStreamRefresh = false;
         streamWasActive = false;

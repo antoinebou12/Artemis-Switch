@@ -10,6 +10,8 @@
 #endif
 
 #include "helper.hpp"
+#include "MouseScrollSettings.hpp"
+#include "SystemButtonSettings.hpp"
 #include "ingame_overlay_view.hpp"
 #include "performance_tab.hpp"
 #include "streaming_input_overlay.hpp"
@@ -975,7 +977,7 @@ OptionsTab::OptionsTab(StreamingView* streamView) : streamView(streamView) {
 #else
     guideBySystemButton->init(
         "settings/use_system_button"_i18n,
-        {"hints/off"_i18n, "settings/buttons/screenshot"_i18n, "settings/buttons/home"_i18n},
+        systemButtonOptions(),
         (int) Settings::instance().get_guide_system_button(), [this](int value) {
             if (value != 0 && Settings::instance().get_overlay_system_button() == (ButtonOverrideType) value) {
                 brls::sync([this, value](){
@@ -995,6 +997,8 @@ OptionsTab::OptionsTab(StreamingView* streamView) : streamView(streamView) {
          Application::getTheme()["brls/text_disabled"] : Application::getTheme()["brls/accent"];
     guideBySystemButton->setDetailTextColor(color);
 #endif
+
+    setupMouseScrollSettings(mouseScrollHeader, mouseScrollSlider);
 
     inputOverlayButton->setText("streaming/mouse_input"_i18n);
     inputOverlayButton->registerClickAction([this](View* view) {
@@ -1076,6 +1080,18 @@ OptionsTab::OptionsTab(StreamingView* streamView) : streamView(streamView) {
 
     // Legacy touchscreen mouse toggle removed from Options XML; pointer mode
     // row is the single source of truth for MultiTouch / Absolute / Trackpad.
+
+#ifdef __SWITCH2__
+    powerProfileButton->init("settings/power"_i18n,
+                             {"settings/power_auto"_i18n, "settings/power_battery_saver"_i18n,
+                              "settings/power_performance"_i18n},
+                             (int)Settings::instance().power_profile(),
+                             [](int selected) {
+                                 Settings::instance().set_power_profile((PowerProfile)selected);
+                             });
+#else
+    powerProfileButton->removeFromSuperView(true);
+#endif
 
 #ifdef SUPPORT_UPSCALING
     if (!isVideoUpscalingSupported()) {

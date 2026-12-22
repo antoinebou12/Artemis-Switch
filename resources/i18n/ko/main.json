@@ -1,4 +1,14 @@
 {
+    "halfcon": {
+        "title": "Joy-Con 단독 버튼 설정",
+        "left": "왼쪽 Joy-Con",
+        "right": "오른쪽 Joy-Con",
+        "unmapped": "할당 없음",
+        "reset": "기본값 복원",
+        "select": "Select",
+        "start": "Start",
+        "guide": "Guide"
+    },
     "about": {
         "about": "Moonlight-Switch는 닌텐도 스위치용 Moonlight-Common-C를 기반으로 하는 타사 게임 스트리밍 클라이언트입니다.",
         "link_gbatemp": "GbaTemp 페이지",
@@ -19,8 +29,12 @@
         "connect": "연결",
         "host_ip": "호스트 IP",
         "manual": "수동",
+        "pair_expires": "PIN 만료까지 {} 남음",
+        "pair_in_progress": "다른 기기가 이미 이 호스트와 페어링 중입니다",
         "pair_postfix": " 호스트 장치",
         "pair_prefix": "페어링\n\n진입 ",
+        "pair_timeout": "페어링 시간이 초과되었습니다\n호스트에서 PIN을 입력한 후 다시 시도하세요",
+        "pair_wrong_pin": "PIN이 올바르지 않습니다\n다시 페어링하세요",
         "paired_error": "이미 페어링되었음\n구성이 업데이트되었음",
         "search": "검색",
         "search_error": "검색할 수 없음",
@@ -56,6 +70,7 @@
         "dialog_header": "오류",
         "host_not_found": "호스트 PC를 찾을 수 없음...",
         "ip_not_obtained": "IP 주소를 얻을 수 없음...",
+        "no_video": "PC에서 영상을 보내지 않았습니다\nPC 방화벽이 영상 포트를 허용하는지 확인한 후 다시 시도하세요",
         "stream_start": "스트림 시작 실패...",
         "unknown_error": "알 수 없는 문제가 발생..."
     },
@@ -74,6 +89,7 @@
         "submit": "완료"
     },
     "host": {
+        "cert_changed": "호스트의 인증서가 변경되었습니다\n이 호스트를 제거하고 다시 페어링하세요",
         "connect": "연결",
         "fetching": "가져오는 중...",
         "ready": "준비",
@@ -130,6 +146,7 @@
         "audio_backend": "오디오 드라이버",
         "av1": "AV1 (실험용)",
         "buttons": {
+            "chat": "채팅(C)",
             "home": "홈",
             "screenshot": "스크린샷"
         },
@@ -142,6 +159,9 @@
         "debug": "디버그",
         "debugging_view": "디버깅 보기 표시",
         "decoder_threads": "디코더 스레드",
+        "disconnect": "스트림 연결 해제",
+        "disconnect_setup_message": "스트림 연결을 해제하는 데 사용할 키를 누르세요:\n\n",
+        "disconnect_time": "몇 초 동안 길게 눌러 연결 해제",
         "fps": "FPS",
         "guide_key": "가이드 키 (즉시 클릭)",
         "guide_key_buttons": "버튼 조합",
@@ -165,12 +185,17 @@
         "mouse_input": "마우스 입력 모드",
         "mouse_input_setup_message": "마우스 입력 모드를 여는 데 사용할 키를 누르세요:\n\n",
         "mouse_speed": "마우스 가속",
+        "mouse_scroll_sensitivity": "스크롤 감도",
         "overlay": "게임 오버레이",
         "overlay_buttons": "버튼 조합",
         "overlay_setup_message": "오버레이를 여는 데 사용할 키를 누르세요:\n\n",
         "overlay_time": "몇 초 안에 열려면 길게 누름",
         "overlay_zero_time": "0 (즉시)",
         "paop": "PC에서 오디오 재생",
+        "power": "전원",
+        "power_auto": "자동",
+        "power_battery_saver": "배터리 절약",
+        "power_performance": "성능",
         "quality": "품질 (설정이 높을수록 CPU 오버클럭 필요)",
         "request_hdr": "HDR 비디오 요청 (Vibepollo)",
         "resolution": "해상도",
@@ -181,6 +206,9 @@
         "resolution_scale": "배율",
         "image_adjustments": "이미지 조정",
         "dithering": "디더링",
+        "stream_stats": "스트림 통계",
+        "stream_stats_compact": "간단히",
+        "stream_stats_detailed": "자세히",
         "upscaling": "업스케일링 (FSR1)",
         "rcas_sharpening": "RCAS 선명화 (FSR)",
         "rumble_force": "진동 강도",
@@ -208,7 +236,6 @@
     },
     "streaming": {
         "connection": "연결",
-        "debug_info": "디버그 정보",
         "disconnect": "연결 해제",
         "esc": "ESC 버튼",
         "input": "입력",
@@ -217,6 +244,7 @@
         "mouse_input": "마우스 입력 모드 진입",
         "mouse_speed": "마우스 가속",
         "options": "옵션",
+        "oversize_keyframes": "호스트의 키프레임이 디코더에 비해 너무 큽니다. 비트레이트를 낮추세요.",
         "show_logs": "정보 표시",
         "terminate": "앱 종료",
         "volume": "볼륨"

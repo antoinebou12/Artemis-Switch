@@ -94,9 +94,12 @@ class OptionsTab : public brls::Box {
     BRLS_BIND(brls::BooleanCell, optionsVolumeAmp, "options_volume_amp");
     BRLS_BIND(brls::DetailCell, guideKeyButtons, "guide_key_buttons");
     BRLS_BIND(brls::SelectorCell, guideBySystemButton, "guide_by_system_button");
+    BRLS_BIND(brls::Header, mouseScrollHeader, "mouse_scroll_header");
+    BRLS_BIND(brls::Slider, mouseScrollSlider, "mouse_scroll_slider");
     BRLS_BIND(brls::Header, imageAdjustmentsHeader, "image_adjustments_header");
     BRLS_BIND(BooleanSliderCell, ditheringButton, "dithering");
     BRLS_BIND(BooleanSliderCell, rcasButton, "rcas");
+    BRLS_BIND(brls::SelectorCell, powerProfileButton, "power_profile");
     BRLS_BIND(brls::BooleanCell, upscalingButton, "upscaling");
     BRLS_BIND(brls::SelectorCell, upscalingModeButton, "upscaling_mode");
 };

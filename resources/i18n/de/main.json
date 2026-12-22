@@ -1,4 +1,14 @@
 {
+    "halfcon": {
+        "title": "Einzel-Joy-Con-Belegung",
+        "left": "Linker Joy-Con",
+        "right": "Rechter Joy-Con",
+        "unmapped": "Nicht belegt",
+        "reset": "Zurücksetzen",
+        "select": "Select",
+        "start": "Start",
+        "guide": "Guide"
+    },
     "about": {
         "about": "Moonlight-Switch ist ein Drittanbieter game streaming Client basierend auf Moonlight-Common-C für die Nintendo Switch",
         "link_gbatemp": "GbaTemp",
@@ -19,8 +29,12 @@
         "connect": "Verbinden",
         "host_ip": "Host IP",
         "manual": "Manuell",
+        "pair_expires": "Die PIN läuft in {} ab",
+        "pair_in_progress": "Ein anderes Gerät wird bereits mit diesem Host gekoppelt",
         "pair_postfix": " auf dem Host ein",
         "pair_prefix": "Koppeln\n\nGeben Sie ",
+        "pair_timeout": "Zeitüberschreitung beim Koppeln\nGeben Sie die PIN auf dem Host ein und versuchen Sie es erneut",
+        "pair_wrong_pin": "Falsche PIN\nVersuchen Sie das Koppeln erneut",
         "paired_error": "Bereits gekoppelt\nKonfiguration wurde aktualisiert",
         "search": "Suche",
         "search_error": "Suche ist nicht verfügbar",
@@ -56,6 +70,7 @@
         "dialog_header": "Fehler",
         "host_not_found": "Host nicht gefunden...",
         "ip_not_obtained": "IP Adresse kann nicht abgerufen werden...",
+        "no_video": "Der PC hat kein Video gesendet\nPrüfe, ob seine Firewall den Videoport durchlässt, und versuche es erneut",
         "stream_start": "Stream konnten nicht gestartet werden...",
         "unknown_error": "Unbekannter Fehler aufgetreten..."
     },
@@ -74,6 +89,7 @@
         "submit": "Done"
     },
     "host": {
+        "cert_changed": "Das Zertifikat des Hosts hat sich geändert\nEntfernen Sie diesen Host und koppeln Sie ihn erneut",
         "connect": "Verbinden",
         "fetching": "Wird abgerufen...",
         "ready": "Bereit",
@@ -130,6 +146,7 @@
         "audio_backend": "Audio driver",
         "av1": "AV1 (Experimentell)",
         "buttons": {
+            "chat": "Chat (C)",
             "home": "Home",
             "screenshot": "Screenshot"
         },
@@ -142,6 +159,9 @@
         "debug": "Debug",
         "debugging_view": "Debugansicht anzeigen",
         "decoder_threads": "Decoder Threads",
+        "disconnect": "Stream trennen",
+        "disconnect_setup_message": "Drücken Sie die Tasten, die Sie benutzen wollen, um den Stream zu trennen:\n\n",
+        "disconnect_time": "Halten zum Trennen (Sekunden)",
         "fps": "FPS",
         "guide_key": "Guide Taste (keine Verzögerung)",
         "guide_key_buttons": "Tastenkombination",
@@ -165,12 +185,17 @@
         "mouse_input": "Mauseingabemodus",
         "mouse_input_setup_message": "Drücke die Tasten, die du nutzen möchtest, um den Mauseingabemodus zu aktivieren:\n\n",
         "mouse_speed": "Mausbeschleunigung",
+        "mouse_scroll_sensitivity": "Scroll-Empfindlichkeit",
         "overlay": "Ingame Overlay",
         "overlay_buttons": "Tastenkombination",
         "overlay_setup_message": "Drücken Sie die Tasten, die Sie benutzen wollen, um das Overlay zu öffnen:\n\n\n",
         "overlay_time": "Verzögerung (Sekunden)",
         "overlay_zero_time": "0 (keine Verzögerung)",
         "paop": "Audio auf Host abspielen",
+        "power": "Energie",
+        "power_auto": "Automatisch",
+        "power_battery_saver": "Energiesparen",
+        "power_performance": "Leistung",
         "quality": "Qualität (Higher settings requires CPU overclock)",
         "request_hdr": "Request HDR Video (Vibepollo)",
         "resolution": "Auflösung",
@@ -181,6 +206,9 @@
         "resolution_scale": "Skalierung",
         "image_adjustments": "Bildanpassungen",
         "dithering": "Dithering",
+        "stream_stats": "Stream-Statistiken",
+        "stream_stats_compact": "Kompakt",
+        "stream_stats_detailed": "Ausführlich",
         "upscaling": "Hochskalierung (FSR1)",
         "rcas_sharpening": "RCAS-Schärfung (FSR)",
         "rumble_force": "Rumble force",
@@ -208,7 +236,6 @@
     },
     "streaming": {
         "connection": "Verbindung",
-        "debug_info": "Debug Informationen",
         "disconnect": "Verbindung trennen",
         "esc": "ESC Taste",
         "input": "Eingabe",
@@ -217,6 +244,7 @@
         "mouse_input": "Mauseingabemodus starten",
         "mouse_speed": "Mausbeschleunigung",
         "options": "Einstellungen",
+        "oversize_keyframes": "Die Keyframes des Hosts sind zu groß für den Decoder. Senke die Bitrate.",
         "show_logs": "Protokolle anzeigen",
         "terminate": "Programm beenden",
         "volume": "Lautstärke"

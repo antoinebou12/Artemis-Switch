@@ -1,4 +1,14 @@
 {
+    "halfcon": {
+        "title": "Configuration Joy-Con seul",
+        "left": "Joy-Con gauche",
+        "right": "Joy-Con droit",
+        "unmapped": "Non attribué",
+        "reset": "Réinitialiser",
+        "select": "Select",
+        "start": "Start",
+        "guide": "Guide"
+    },
     "about": {
         "about": "Artemis Switch diffuse les jeux d'un PC Apollo ou Sunshine. Il est basé sur le code original de Moonlight-Switch par XITRIX et Moonlight-Common-C. Apollo et Artemis (Moonlight Noir) de ClassicOldSong ont inspiré l'hôte et le client. Les licences amont s'appliquent toujours — voir LICENSE.",
         "link_gbatemp": "Page GbaTemp",
@@ -28,8 +38,12 @@
         "host_ip": "IP ou nom d'hôte",
         "invalid_address": "Entrez une IP, un nom d'hôte ou nom:port",
         "manual": "Manuel",
+        "pair_expires": "Le code PIN expire dans {}",
+        "pair_in_progress": "Un autre appareil est déjà en cours d'appairage avec cet hôte",
         "pair_postfix": " sur la machine hôte",
         "pair_prefix": "Appairage\n\nEntrez ",
+        "pair_timeout": "Délai d'appairage dépassé\nEntrez le PIN sur la machine hôte et réessayez",
+        "pair_wrong_pin": "PIN incorrect\nRéessayez l'appairage",
         "paired_error": "Déjà appairé\nConfiguration mise à jour",
         "extra_endpoints_none": "Adresses LAN / Tailscale / publiques optionnelles",
         "extra_endpoints_count": "Adresses supplémentaires",
@@ -375,6 +389,7 @@
         "dialog_header": "Erreur",
         "host_not_found": "Machine hôte non trouvée",
         "ip_not_obtained": "Impossible de récupérer l'adresse IP",
+        "no_video": "Le PC n'a envoyé aucune vidéo\nVérifiez que son pare-feu laisse passer le port vidéo, puis réessayez",
         "stream_start": "La diffusion a échoué",
         "av1_decoder_unavailable": "AV1 est expérimental et n'a pas pu être ouvert.\n\nCette version n'offre pas de décodage AV1 matériel sur Switch. Utilisez H.264 ou HEVC, ou activez un décodeur AV1 logiciel.",
         "unknown_error": "Une erreur inconnue s'est produite"
@@ -394,6 +409,7 @@
         "submit": "Terminé"
     },
     "host": {
+        "cert_changed": "Le certificat de l'hôte a changé\nSupprimez cet hôte et refaites l'appairage",
         "add_endpoint": "Ajouter une adresse",
         "add_endpoint_title": "Adresse hôte (LAN, Tailscale, IP publique)",
         "connect": "Se connecter",
@@ -461,6 +477,7 @@
         "audio_backend": "Driver audio",
         "av1": "AV1 (Expérimental)",
         "buttons": {
+            "chat": "Chat (C)",
             "home": "Home",
             "screenshot": "Capture d'écran"
         },
@@ -480,6 +497,9 @@
         "corner_bottom_left": "Bas gauche",
         "corner_bottom_right": "Bas droite",
         "decoder_threads": "Threads de décodage",
+        "disconnect": "Déconnexion du stream",
+        "disconnect_setup_message": "Appuyez sur les boutons à utiliser pour vous déconnecter du stream :\n\n",
+        "disconnect_time": "Temps d'appui avant déconnexion (sec)",
         "fps": "FPS",
         "guide_key": "Bouton Guide (s'ouvre immédiatement)",
         "guide_key_buttons": "Combinaison de boutons",
@@ -508,6 +528,7 @@
         "mouse_input": "Mode souris",
         "mouse_input_setup_message": "Appuyez sur les boutons à utiliser pour le mode souris :",
         "mouse_speed": "Vitesse de la souris",
+        "mouse_scroll_sensitivity": "Sensibilité du défilement",
         "overlay": "Overlay en jeu",
         "overlay_buttons": "Combinaison de boutons",
         "disable_overlay_swipe": "Désactiver le swipe pour ouvrir l'overlay",
@@ -515,6 +536,10 @@
         "overlay_time": "Temps d'appui avant ouverture (sec)",
         "overlay_zero_time": "0 (immédiatement)",
         "paop": "Jouer l'audio sur la machine hôte",
+        "power": "Alimentation",
+        "power_auto": "Auto",
+        "power_battery_saver": "Économie de batterie",
+        "power_performance": "Performances",
         "wireguard": "VPN WireGuard",
         "vpn": "VPN",
         "wireguard_enabled": "Activer le tunnel WireGuard",
@@ -555,6 +580,9 @@
         "aspect_ratio_4_3": "4:3",
         "image_adjustments": "Ajustements d'image",
         "dithering": "Tramage",
+        "stream_stats": "Statistiques du stream",
+        "stream_stats_compact": "Compactes",
+        "stream_stats_detailed": "Détaillées",
         "upscaling": "Mise à l'échelle (FSR1)",
         "rcas_sharpening": "Netteté RCAS (FSR)",
         "rumble_force": "Force de vibration",
@@ -583,7 +611,6 @@
     },
     "streaming": {
         "connection": "Connexion",
-        "debug_info": "Infos de Debug",
         "disconnect": "Déconnecter",
         "esc": "Esc",
         "input": "Modes de saisie",
@@ -592,6 +619,7 @@
         "mouse_input": "Utiliser le mode souris",
         "mouse_speed": "Vitesse de la souris",
         "options": "Options",
+        "oversize_keyframes": "Les images clés de l'hôte sont trop grandes pour le décodeur. Réduisez le débit.",
         "show_logs": "Voir les logs",
         "terminate": "Fermer l'application",
         "volume": "Volume"

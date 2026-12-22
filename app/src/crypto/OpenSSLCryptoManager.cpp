@@ -11,6 +11,7 @@
 #include <openssl/pem.h>
 #include <openssl/evp.h>
 #include <openssl/pkcs12.h>
+#include <openssl/rand.h>
 
 static Data m_cert;
 static Data m_key;
@@ -149,6 +150,36 @@ Data OpenSSLCryptoManager::signature(Data cert) {
     return sig;
 }
 
+std::string OpenSSLCryptoManager::public_key_pin(Data cert) {
+    BIO* bio = BIO_new_mem_buf(cert.bytes(), cert.size());
+    X509* x509 = PEM_read_bio_X509(bio, NULL, NULL, NULL);
+    BIO_free(bio);
+
+    if (!x509) {
+        return "";
+    }
+
+    std::string pin;
+    EVP_PKEY* key = X509_get_pubkey(x509);
+    int size = key ? i2d_PUBKEY(key, NULL) : 0;
+    if (size > 0) {
+        unsigned char* der = (unsigned char*)malloc(size);
+        unsigned char* end = der;
+        unsigned char hash[SHA256_DIGEST_LENGTH];
+        unsigned char base64[64];
+
+        i2d_PUBKEY(key, &end);
+        SHA256(der, size, hash);
+        int base64_size = EVP_EncodeBlock(base64, hash, sizeof(hash));
+        pin = "sha256//" + std::string((char*)base64, base64_size);
+        free(der);
+    }
+
+    EVP_PKEY_free(key);
+    X509_free(x509);
+    return pin;
+}
+
 bool OpenSSLCryptoManager::verify_signature(Data data, Data signature, Data cert) {
     BIO* bio = BIO_new_mem_buf(cert.bytes(), cert.size());
     X509* x509 = PEM_read_bio_X509(bio, NULL, NULL, NULL);
@@ -204,6 +235,15 @@ Data OpenSSLCryptoManager::sign_data(Data data, Data key) {
     Data signed_data = Data(signature, slen);
     free(signature);
     return signed_data;
+}
+
+Data OpenSSLCryptoManager::random_bytes(size_t size) {
+    Data data(size);
+    if (RAND_bytes(data.bytes(), (int)size) != 1) {
+        brls::Logger::error("Crypto: random_bytes failed");
+        return Data();
+    }
+    return data;
 }
 
 // Cert and key generator

@@ -8,7 +8,13 @@
 #include "StreamProfileStore.hpp"
 #include "borealis.hpp"
 #include "../features/host/CodecCapabilities.hpp"
+#include <atomic>
 #include <string.h>
+#ifdef __SWITCH2__
+#include "video/Vulkan/Switch2VulkanContext.hpp"
+#include "Switch2VideoDecoder.hpp"
+#include <switch.h>
+#endif
 
 #if defined(PLATFORM_IOS) || defined(PLATFORM_VISIONOS)
 extern void getWindowSize(int* w, int* h);
@@ -22,6 +28,7 @@ int m_video_format;
 // may still be destroyed after clear(), so callbacks must not dereference only
 // on this null-check alone; see ActiveSessionGuard for the full pinning model.
 static std::atomic<MoonlightSession*> m_active_session = nullptr;
+static std::atomic<uint64_t> m_session_generation{0};
 static MoonlightSessionDecoderAndRenderProvider* m_provider = nullptr;
 
 static MoonlightSession* active_session_ptr() noexcept {
@@ -30,6 +37,17 @@ static MoonlightSession* active_session_ptr() noexcept {
 
 MoonlightSession* MoonlightSession::activeSession() {
     return active_session_ptr();
+}
+
+void MoonlightSession::requestRestart() {
+    // Read only the token on the decoder thread. The session itself belongs
+    // to the main thread and may be gone by the time this task is processed.
+    const uint64_t generation = m_session_generation.load();
+    brls::sync([generation] {
+        auto* session = active_session_ptr();
+        if (session && session->m_generation == generation)
+            session->restart();
+    });
 }
 
 void MoonlightSession::set_provider(
@@ -45,6 +63,7 @@ MoonlightSession::MoonlightSession(const std::string& address, int app_id,
     m_input_only = m_app_uuid == ApolloRemoteInputUuid;
     m_apollo_launch_options.appUuid = m_app_uuid;
     m_active_session.store(this, std::memory_order_release);
+    m_generation = ++m_session_generation;
 
     m_video_decoder = m_provider->video_decoder();
     m_video_renderer = m_provider->video_renderer();
@@ -64,7 +83,13 @@ MoonlightSession::~MoonlightSession() {
         delete m_audio_renderer;
     }
 
-    m_active_session.store(nullptr, std::memory_order_release);
+#ifdef __SWITCH2__
+    if (auto* context = Switch2VulkanContext::current())
+        context->setDockedHighRefresh(false);
+#endif
+    MoonlightSession* self = this;
+    m_active_session.compare_exchange_strong(self, nullptr,
+                                             std::memory_order_acq_rel);
 }
 
 // MARK: Connection callbacks
@@ -99,7 +124,11 @@ void MoonlightSession::connection_started() {
     if (!active_session_ptr())
         return;
 
-    active_session_ptr()->m_stop_requested = false;
+    MoonlightInputManager::instance().resetControllerState();
+    // start() already cleared the stop flag. A stop that raced this callback
+    // must win, so don't bring the session back.
+    if (active_session_ptr()->m_stop_requested)
+        return;
     active_session_ptr()->m_is_active = true;
     active_session_ptr()->m_restart_in_progress = false;
 }
@@ -107,30 +136,54 @@ void MoonlightSession::connection_started() {
 void MoonlightSession::connection_terminated(int error_code) {
     brls::Logger::info("MoonlightSession: Connection terminated with code: {}", error_code);
 
-    if (!active_session_ptr())
+    // This runs on moonlight-common-c's termination thread. libnx cannot
+    // detach threads, so on Switch the library joins this thread instead
+    // (#328), and calling LiStopConnection() from here would deadlock waiting
+    // for the thread that is waiting for us. It would also race deko3d and
+    // orange-screen the console. Hand the work to the main thread.
+    const uint64_t generation = m_session_generation.load();
+    brls::sync([generation, error_code] {
+        auto* session = active_session_ptr();
+        if (session && session->m_generation == generation)
+            session->handle_connection_terminated(error_code);
+    });
+}
+
+void MoonlightSession::handle_connection_terminated(int error_code) {
+    const auto action = artemis::streaming::connectionTerminatedAction(
+        m_stop_requested, m_restart_in_progress.load(), error_code);
+
+    m_is_active = false;
+    if (action != artemis::streaming::ConnectionTerminatedAction::MarkTerminated)
         return;
 
-    const auto action = artemis::streaming::connectionTerminatedAction(
-        active_session_ptr()->m_stop_requested,
-        active_session_ptr()->m_restart_in_progress.load(), error_code);
-
-    // Never LiStopConnection / start() here. This callback runs on a Moonlight
-    // worker thread; tearing down deko3d there orange-screens the Switch when
-    // the host deletes or closes the current app.
-    active_session_ptr()->m_is_active = false;
-    if (action == artemis::streaming::ConnectionTerminatedAction::MarkTerminated)
-        active_session_ptr()->m_is_terminated = true;
+    // No video packet ever arrived. Usually the PC's firewall is dropping the
+    // video port, so let the UI say that instead of closing silently.
+    if (error_code == ML_ERROR_NO_VIDEO_TRAFFIC && !m_stop_requested) {
+        brls::Logger::info("MoonlightSession: No video traffic from the host");
+        m_termination_error = error_code;
+    }
+    m_is_terminated = true;
 }
 
 void MoonlightSession::connection_log_message(const char* format, ...) {
     va_list arglist;
     va_start(arglist, format);
-    int size = vsnprintf(NULL, 0, format, arglist);
-    char buffer[size];
-    vsnprintf(buffer, size, format, arglist);
+    va_list copy;
+    va_copy(copy, arglist);
+    const int size = vsnprintf(NULL, 0, format, copy);
+    va_end(copy);
+
+    std::string message(size > 0 ? size : 0, ' ');
+    if (size > 0)
+        vsnprintf(message.data(), message.size() + 1, format, arglist);
     va_end(arglist);
 
-    brls::Logger::info(fmt::runtime(std::string(buffer)));
+    while (!message.empty() && (message.back() == '\n' || message.back() == '\r'))
+        message.pop_back();
+
+    // Pass the text as an argument: library messages may contain { or }.
+    brls::Logger::info("{}", message);
 }
 
 void MoonlightSession::connection_rumble(unsigned short controller,
@@ -140,10 +193,12 @@ void MoonlightSession::connection_rumble(unsigned short controller,
                                                    highFreqMotor);
 }
 
-void MoonlightSession::connection_rumble_triggers(uint16_t controllerNumber,
-                                                  uint16_t leftTriggerMotor,
-                                                  uint16_t rightTriggerMotor) {
-    // MoonlightInputManager::instance().handleRumbleTriggers(controllerNumber, leftTriggerMotor, rightTriggerMotor);
+
+void MoonlightSession::connection_rumble_triggers(uint16_t controllerNumber, 
+                                                  uint16_t leftTriggerMotor, 
+                                                  uint16_t rightTriggerMotor) 
+{
+    MoonlightInputManager::instance().handleRumbleTriggers(controllerNumber, leftTriggerMotor, rightTriggerMotor);
 }
 
 void MoonlightSession::connection_status_update(int connection_status) {
@@ -165,6 +220,11 @@ int MoonlightSession::video_decoder_setup(int video_format, int width,
                                           int height, int redraw_rate,
                                           void* context, int dr_flags) {
     m_video_format = video_format;
+    if (auto* session = active_session_ptr()) {
+        session->m_stream_format = video_format;
+        session->m_stream_height = height;
+        session->m_stream_fps = redraw_rate;
+    }
     if (active_session_ptr() && !active_session_ptr()->m_input_only &&
         active_session_ptr()->m_video_decoder) {
         return active_session_ptr()->m_video_decoder->setup(
@@ -191,9 +251,18 @@ void MoonlightSession::video_decoder_cleanup() {
     }
 }
 
-int MoonlightSession::video_decoder_submit_decode_unit(PDECODE_UNIT decode_unit) {
+int MoonlightSession::video_decoder_submit_decode_unit(
+    PDECODE_UNIT decode_unit) {
+    const uint64_t now = LiGetMicroseconds();
+    const auto age = std::chrono::microseconds(
+        now > decode_unit->receiveTimeUs ? now - decode_unit->receiveTimeUs : 0);
+    AVFrameHolder::instance().recordArrival(
+        int64_t(decode_unit->presentationTimeUs) * 1000,
+        std::chrono::steady_clock::now() - age);
+
     if (active_session_ptr() && active_session_ptr()->m_video_decoder) {
-        return active_session_ptr()->m_video_decoder->submit_decode_unit(decode_unit);
+        return active_session_ptr()->m_video_decoder->submit_decode_unit(
+            decode_unit);
     }
     return DR_OK;
 }
@@ -239,27 +308,24 @@ void MoonlightSession::audio_renderer_decode_and_play_sample(
 
 // MARK: MoonlightSession
 
-void MoonlightSession::start(ServerCallback<bool> callback, bool is_sunshine) {
-    m_is_sunshine = is_sunshine;
-    m_stop_requested = false;
-    m_is_terminated = false;
-
-    LiInitializeStreamConfiguration(&m_config);
-
-    int w = 0;
-    int h = 0;
+static void stream_size(int& w, int& h) {
     const auto custom = artemis::streaming::StreamProfileStore::instance().get();
     if (custom.customResolutionEnabled) {
         w = custom.width;
         h = custom.height;
         brls::Logger::info("Artemis custom stream resolution: {}x{}", w, h);
-    }     else {
+    } else {
         const int resolution = Settings::instance().resolution();
         h = resolution;
         w = artemis::streaming::streamWidthFromHeight(
             h, Settings::instance().aspect_ratio());
         if (resolution == -1) {
-#if defined(PLATFORM_IOS) || defined(PLATFORM_VISIONOS)
+#ifdef __SWITCH2__
+            u32 nativeWidth = Application::windowWidth, nativeHeight = Application::windowHeight;
+            nwindowGetDimensions(nwindowGetDefault(), &nativeWidth, &nativeHeight);
+            w = nativeWidth;
+            h = nativeHeight;
+#elif defined(PLATFORM_IOS) || defined(PLATFORM_VISIONOS)
             getWindowSize(&w, &h);
 #else
             h = Application::windowHeight;
@@ -279,9 +345,18 @@ void MoonlightSession::start(ServerCallback<bool> callback, bool is_sunshine) {
         h += 1;
     if ((w & 1) == 1)
         w += 1;
+}
 
-    m_config.width = w;
-    m_config.height = h;
+void MoonlightSession::start(ServerCallback<bool> callback, bool is_sunshine) {
+    m_is_sunshine = is_sunshine;
+    m_stop_requested = false;
+    m_is_terminated = false;
+    m_termination_error = 0;
+    m_display_size_changed_ms = 0;
+
+    LiInitializeStreamConfiguration(&m_config);
+
+    stream_size(m_config.width, m_config.height);
     m_config.fps = Settings::instance().fps();
     if (m_apollo_launch_options.virtualDisplay &&
         m_apollo_launch_options.width > 0 &&
@@ -291,6 +366,12 @@ void MoonlightSession::start(ServerCallback<bool> callback, bool is_sunshine) {
         if (m_apollo_launch_options.refreshRate > 0)
             m_config.fps = m_apollo_launch_options.refreshRate;
     }
+#ifdef __SWITCH2__
+    if (auto* context = Switch2VulkanContext::current())
+        context->setDockedHighRefresh(m_config.fps >= 120 && m_config.height <= 1440);
+    m_config.colorSpace = COLORSPACE_REC_709;
+    m_config.colorRange = COLOR_RANGE_LIMITED;
+#endif
     m_config.clientRefreshRateX100 =
         artemis::stream::resolveClientRefreshRateX100(
             m_config.fps, Settings::instance().client_refresh_rate_x100());
@@ -328,6 +409,15 @@ void MoonlightSession::start(ServerCallback<bool> callback, bool is_sunshine) {
     default:
         break;
     }
+
+#ifdef __SWITCH2__
+    m_config.supportedVideoFormats &=
+        Switch2VideoDecoder::hardwareFormats() | Switch2VideoDecoder::softwareFormats();
+    if (!m_config.supportedVideoFormats) {
+        brls::Logger::warning("No decoder for the selected codec, using H.264");
+        m_config.supportedVideoFormats = VIDEO_FORMAT_H264;
+    }
+#endif
 
     LiInitializeConnectionCallbacks(&m_connection_callbacks);
     m_connection_callbacks.stageStarting = connection_stage_starting;
@@ -368,7 +458,7 @@ void MoonlightSession::start(ServerCallback<bool> callback, bool is_sunshine) {
         m_address, m_config, m_app_id, [this, callback](auto result) {
             if (result.isSuccess()) {
                 m_config = result.value();
-                brls::async([this, callback]() mutable {
+                brls::async([this, callback, generation = m_generation]() mutable {
                     auto m_data = GameStreamClient::instance().server_data(m_address);
 
                     // Advisory: if the host does not advertise the requested
@@ -395,14 +485,15 @@ void MoonlightSession::start(ServerCallback<bool> callback, bool is_sunshine) {
                         &m_data.serverInfo, &m_config, &m_connection_callbacks,
                         &m_video_callbacks, &m_audio_callbacks, NULL, 0, NULL, 0);
 
-                    brls::sync([callback, result] {
+                    brls::sync([callback, result, generation] {
                         if (result != 0) {
                             // Do not LiStopConnection here: this can still race
                             // the in-flight deko3d present. Mark dead and let
                             // StreamingView::terminate() stop on the next frame.
-                            if (active_session_ptr()) {
-                                active_session_ptr()->m_is_active = false;
-                                active_session_ptr()->m_is_terminated = true;
+                            auto* session = active_session_ptr();
+                            if (session && session->m_generation == generation) {
+                                session->m_is_active = false;
+                                session->m_is_terminated = true;
                             }
                             if (Settings::instance().video_codec() == AV1) {
                                 callback(GSResult<bool>::failure(
@@ -426,16 +517,12 @@ void MoonlightSession::start(ServerCallback<bool> callback, bool is_sunshine) {
 }
 
 void MoonlightSession::stop(int terminate_app, bool sync_host_quit) {
-    if (m_stop_requested)
+    if (m_stop_requested.exchange(true))
         return;
 
-    m_stop_requested = true;
+    m_restart_requested = false;
     m_restart_in_progress = false;
-
-    // Stop dispatching to callbacks as early as possible: worker threads check
-    // the active pointer, so clearing it here (not only in the destructor)
-    // narrows the window in which they could keep dereferencing this session.
-    m_active_session.store(nullptr, std::memory_order_release);
+    m_is_active = false;
 
     // Sunshine can leave the host session paused after LiStopConnection alone
     // (community report: Moonlight-Switch #215). Always cancel for Sunshine so
@@ -447,7 +534,17 @@ void MoonlightSession::stop(int terminate_app, bool sync_host_quit) {
             GameStreamClient::instance().quit(m_address, [](auto _) {});
     }
 
+    if (!m_suspended && m_video_renderer)
+        m_video_renderer->invalidateHardwareResources();
     LiStopConnection();
+
+    // LiStopConnection() joins the workers and then runs the decoder and audio
+    // cleanup callbacks, which find this session through the active pointer.
+    // Clearing it any earlier would skip them and leak the audio driver and
+    // the decoder of every stream.
+    MoonlightSession* self = this;
+    m_active_session.compare_exchange_strong(self, nullptr,
+                                             std::memory_order_acq_rel);
 }
 
 void MoonlightSession::stopForApplicationExit() {
@@ -455,22 +552,32 @@ void MoonlightSession::stopForApplicationExit() {
 }
 
 void MoonlightSession::restart() {
-    // The FFmpeg decoder can call from a streaming worker. The UI owns HID
-    // and can stop the old transport without joining its own callback.
+    // Queued from the decoder thread with brls::sync; the user may have
+    // stopped the stream before it ran. Don't bring it back.
+    if (m_stop_requested || m_is_terminated)
+        return;
+
+    // The UI owns HID and the GPU, so processPendingRestart() stops the old
+    // transport from the next visible frame.
     m_restart_requested.store(true);
 }
 
 void MoonlightSession::processPendingRestart() {
-    if (!m_is_active.load() || !m_restart_requested.exchange(false))
+    // Leave decoder/GPU teardown until the render thread is back in focus.
+    if (m_suspended || !m_is_active.load() ||
+        !m_restart_requested.exchange(false))
         return;
-    restartWithApolloOptions(m_apollo_launch_options, [](const GSResult<bool>& result) {
+    // The generation restartWithApolloOptions() gives the new connection.
+    const uint64_t generation = m_session_generation.load() + 1;
+    restartWithApolloOptions(m_apollo_launch_options, [generation](const GSResult<bool>& result) {
         if (result.isSuccess()) {
             brls::Logger::info("MoonlightSession: Reconnected");
         } else {
             brls::Logger::info("MoonlightSession: Reconnection failed");
-            if (active_session_ptr()) {
-                active_session_ptr()->m_is_active = false;
-                active_session_ptr()->m_is_terminated = true;
+            auto* session = active_session_ptr();
+            if (session && session->m_generation == generation) {
+                session->m_is_active = false;
+                session->m_is_terminated = true;
             }
         }
     });
@@ -481,30 +588,101 @@ void MoonlightSession::restartWithApolloOptions(
     m_is_active.store(false);
     m_is_terminated.store(false);
     m_restart_in_progress.store(true);
+    // The renderer samples decoder memory that LiStopConnection() frees.
+    if (m_video_renderer)
+        m_video_renderer->invalidateHardwareResources();
+    m_invalidate_renderer_pending = false;
     LiStopConnection();
+    // Callbacks still queued for the old connection no longer apply.
+    m_generation = ++m_session_generation;
     // Old control/decoder callbacks have stopped. Clear their motion requests
     // and announce all connected pads again to the new transport.
     m_restart_requested.store(false);
     MoonlightInputManager::instance().resetForNewSession();
     m_apollo_launch_options = std::move(options);
 
-    start([callback](const GSResult<bool>& result) {
-        if (active_session_ptr())
-            active_session_ptr()->m_restart_in_progress = false;
+    start([callback, generation = m_generation](const GSResult<bool>& result) {
+        auto* session = active_session_ptr();
+        if (session && session->m_generation == generation)
+            session->m_restart_in_progress = false;
         callback(result);
     }, m_is_sunshine);
 }
 
+void MoonlightSession::follow_display_size() {
+    // With the Native resolution the stream follows the display, so docking
+    // or undocking reconnects at the new size once it has settled.
+    // A custom resolution or a virtual display size was picked on purpose.
+    if (Settings::instance().resolution() != -1 || m_input_only ||
+        artemis::streaming::StreamProfileStore::instance()
+            .get()
+            .customResolutionEnabled ||
+        (m_apollo_launch_options.virtualDisplay &&
+         m_apollo_launch_options.width > 0 &&
+         m_apollo_launch_options.height > 0))
+        return;
+
+    int width, height;
+    stream_size(width, height);
+    if (width == m_config.width && height == m_config.height) {
+        m_display_size_changed_ms = 0;
+        return;
+    }
+
+    const uint64_t now = LiGetMillis();
+    if (m_display_size_changed_ms == 0)
+        m_display_size_changed_ms = now;
+    if (now - m_display_size_changed_ms < 1000)
+        return;
+
+    brls::Logger::info("MoonlightSession: display changed from {}x{} to {}x{}, reconnecting",
+                       m_config.width, m_config.height, width, height);
+    restart();
+}
+
+void MoonlightSession::set_suspended(bool suspended) {
+    if (m_suspended == suspended)
+        return;
+
+    m_suspended = suspended;
+    brls::Logger::info("MoonlightSession: rendering {}",
+                       suspended ? "suspended" : "resumed");
+
+    // The renderer belongs to the decoder callbacks, so let draw() reset it
+    // on the render thread instead of reaching for it from here.
+    if (!suspended)
+        m_invalidate_renderer_pending = true;
+}
+
 void MoonlightSession::draw(NVGcontext* vg, int width, int height) {
+    // Off screen nothing we draw is shown, and during a sleep the graphics
+    // service may be going away underneath us.
+    if (m_suspended)
+        return;
+
     if (!artemis::streaming::shouldPresentStreamFrame(m_is_terminated.load(),
                                                       m_is_active.load()))
         return;
 
+#ifdef PLATFORM_SWITCH
+    follow_display_size();
+#endif
+
     if (!m_input_only && m_video_decoder && m_video_renderer) {
+        if (m_invalidate_renderer_pending) {
+            m_invalidate_renderer_pending = false;
+            m_video_renderer->invalidateHardwareResources();
+        }
+
+        bool consumed = false;
         AVFrameHolder::instance().get(
             [this, vg, width, height](AVFrame* frame) {
                 m_video_renderer->draw(vg, width, height, frame, m_video_format);
-            });
+            }, &consumed);
+#ifdef __SWITCH2__
+        if (auto* context = Switch2VulkanContext::current())
+            context->videoFrameChanged(consumed);
+#endif
 
         const auto pipe =
             artemis::streaming::FramePipelineTelemetry::instance().snapshot();

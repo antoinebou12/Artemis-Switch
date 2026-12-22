@@ -57,6 +57,9 @@
             <brls:BooleanCell
                 id="use_hw_decoding"/>
 
+            <brls:SelectorCell
+                id="power_profile"/>
+
             <brls:Header
                 id="header"
                 title="@i18n/settings/video_bitrate"
@@ -129,6 +132,9 @@
             <brls:DetailCell
                 id="swap_game"/>
 
+            <brls:DetailCell
+                id="halfcon_mapping"/>
+
             <brls:Header
                     title="@i18n/settings/deadzone/title"
                     paddingTop="60"/>
@@ -199,6 +205,16 @@
                 id="mouse_input_buttons"/>
 
             <brls:Header
+                title="@i18n/settings/disconnect"
+                paddingTop="60"/>
+
+            <brls:SelectorCell
+                id="disconnect_time"/>
+
+            <brls:DetailCell
+                id="disconnect_buttons"/>
+
+            <brls:Header
                 title="@i18n/settings/keyboard"
                 paddingTop="60"/>
 
@@ -238,6 +254,18 @@
                 width="auto"
                 height="84"
                 grow="1"/>
+
+            <brls:Header
+                id="mouse_scroll_header"
+                title="@i18n/settings/mouse_scroll_sensitivity"
+                subtitle="x1.00"
+                paddingTop="60"/>
+
+            <brls:Slider
+                id="mouse_scroll_slider"
+                width="auto"
+                height="84"
+                grow="1"/>
                 
             <brls:Header
                 title="@i18n/settings/debug"
@@ -252,6 +280,9 @@
                 
             <brls:BooleanCell
                 id="writeLog"/>
+
+            <brls:SelectorCell
+                id="stream_stats"/>
 
             <ArtemisSettingsTab
                 width="100%"

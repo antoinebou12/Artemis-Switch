@@ -460,4 +460,10 @@ VideoRenderStats* ArtemisDKVideoRenderer::video_render_stats() {
     return impl->legacy.video_render_stats();
 }
 
+void ArtemisDKVideoRenderer::invalidateHardwareResources() {
+    // Both presentation paths sample through the legacy frame mappings. The
+    // recorded commands only hold texture handles, so they stay valid.
+    impl->legacy.invalidateHardwareResources();
+}
+
 #endif // PLATFORM_SWITCH && BOREALIS_USE_DEKO3D

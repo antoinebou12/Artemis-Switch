@@ -3,6 +3,7 @@
 #include "MbedTLSCryptoManager.hpp"
 #include "Settings.hpp"
 #include <mbedtls/aes.h>
+#include <mbedtls/base64.h>
 #include <mbedtls/ctr_drbg.h>
 #include <mbedtls/entropy.h>
 #include <mbedtls/error.h>
@@ -201,6 +202,30 @@ Data MbedTLSCryptoManager::signature(Data cert) {
     return data;
 }
 
+std::string MbedTLSCryptoManager::public_key_pin(Data cert) {
+    mbedtls_x509_crt x509;
+    mbedtls_x509_crt_init(&x509);
+
+    std::string pin;
+    unsigned char der[4096];
+    unsigned char hash[32];
+    unsigned char base64[64];
+    size_t base64_size = 0;
+
+    if (mbedtls_x509_crt_parse(&x509, cert.bytes(), cert.size() + 1) == 0) {
+        int size = mbedtls_pk_write_pubkey_der(&x509.pk, der, sizeof(der));
+        if (size > 0 &&
+            _mbedtls_sha256(der + sizeof(der) - size, size, hash) == 0 &&
+            mbedtls_base64_encode(base64, sizeof(base64), &base64_size, hash,
+                                  sizeof(hash)) == 0) {
+            pin = "sha256//" + std::string((char*)base64, base64_size);
+        }
+    }
+
+    mbedtls_x509_crt_free(&x509);
+    return pin;
+}
+
 bool MbedTLSCryptoManager::verify_signature(Data data, Data signature,
                                             Data cert) {
     // TODO
@@ -232,6 +257,28 @@ Data MbedTLSCryptoManager::sign_data(Data data, Data key) {
 
     if (size > 0) {
         return Data(buf, size);
+    }
+    return data;
+}
+
+Data MbedTLSCryptoManager::random_bytes(size_t size) {
+    mbedtls_entropy_context entropy;
+    mbedtls_ctr_drbg_context ctr_drbg;
+    Data data(size);
+
+    mbedtls_entropy_init(&entropy);
+    mbedtls_ctr_drbg_init(&ctr_drbg);
+    int ret = mbedtls_ctr_drbg_seed(&ctr_drbg, mbedtls_entropy_func, &entropy,
+                                    NULL, 0);
+    if (ret == 0) {
+        ret = mbedtls_ctr_drbg_random(&ctr_drbg, data.bytes(), size);
+    }
+    mbedtls_ctr_drbg_free(&ctr_drbg);
+    mbedtls_entropy_free(&entropy);
+
+    if (ret != 0) {
+        brls::Logger::error("Crypto: random_bytes failed: {}", ret);
+        return Data();
     }
     return data;
 }

@@ -301,13 +301,14 @@ PerformanceTab::PerformanceTab(StreamingView* streamView)
                                 Settings::instance().set_write_log(value);
                                 brls::Application::enableDebuggingView(value);
                             });
-    debugButton->init(
-        "streaming/debug_info"_i18n,
-        streamView ? streamView->draw_stats : false,
-        [streamView](bool value) {
-            if (streamView)
-                streamView->draw_stats = value;
-        });
+    debugButton->init("settings/stream_stats"_i18n,
+                      {"hints/off"_i18n, "settings/stream_stats_compact"_i18n,
+                       "settings/stream_stats_detailed"_i18n},
+                      (int)Settings::instance().stream_stats_mode(),
+                      [](int selected) {
+                          Settings::instance().set_stream_stats_mode(
+                              (StreamStatsMode)selected);
+                      });
 }
 
 PerformanceTab::~PerformanceTab() {

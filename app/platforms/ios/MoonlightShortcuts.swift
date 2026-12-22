@@ -134,10 +134,11 @@ private enum MoonlightGameStore {
         ).first?.appendingPathComponent("Moonlight-Switch", isDirectory: true)
     }
 
-    static func boxArtURL(appID: String) -> URL? {
+    static func boxArtURL(host: String, appID: String) -> URL? {
+        let owner = String(host.map { $0.isASCII && ($0.isLetter || $0.isNumber || $0 == ".") ? $0 : "_" })
         guard let boxArtURL = workingDirectoryURL?
             .appendingPathComponent("boxart", isDirectory: true)
-            .appendingPathComponent("\(appID).png") else {
+            .appendingPathComponent("\(owner)-\(appID).png") else {
             return nil
         }
 
@@ -148,7 +149,13 @@ private enum MoonlightGameStore {
         return boxArtURL
     }
 
-    static func game(host: String, appID: String, appName: String, displayHost: String? = nil) -> MoonlightGameEntity? {
+    static func game(
+        host: String,
+        appID: String,
+        appName: String,
+        displayHost: String? = nil,
+        boxArtHost: String? = nil
+    ) -> MoonlightGameEntity? {
         let trimmedHost = host.trimmingCharacters(in: .whitespacesAndNewlines)
         let trimmedAppID = appID.trimmingCharacters(in: .whitespacesAndNewlines)
         let trimmedAppName = appName.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -156,16 +163,27 @@ private enum MoonlightGameStore {
             return nil
         }
 
+        let artworkHost = boxArtHost ?? resolveArtworkHost(trimmedHost)
         return MoonlightGameEntity(
             host: trimmedHost,
             appID: trimmedAppID,
             appName: trimmedAppName.isEmpty ? trimmedAppID : trimmedAppName,
             displayHost: displayHost?.trimmingCharacters(in: .whitespacesAndNewlines).nonEmpty ?? trimmedHost,
-            boxArtPath: boxArtURL(appID: trimmedAppID)?.path
+            boxArtPath: boxArtURL(host: artworkHost, appID: trimmedAppID)?.path
         )
     }
 
-    static func allFavorites() throws -> [MoonlightGameEntity] {
+    private static func resolveArtworkHost(_ identifier: String) -> String {
+        // A manually entered IP may refer to a host whose art is keyed by MAC.
+        let host = (try? savedHosts())?.first { saved in
+            [saved.mac, saved.address, saved.remoteAddress].contains {
+                $0.caseInsensitiveCompare(identifier) == .orderedSame
+            }
+        }
+        return host?.launchHost ?? identifier
+    }
+
+    private static func savedHosts() throws -> [MoonlightSavedHost] {
         guard let settingsURL = workingDirectoryURL?.appendingPathComponent("settings.json") else {
             return []
         }
@@ -175,9 +193,11 @@ private enum MoonlightGameStore {
         }
 
         let data = try Data(contentsOf: settingsURL)
-        let settings = try JSONDecoder().decode(MoonlightSettingsFile.self, from: data)
+        return try JSONDecoder().decode(MoonlightSettingsFile.self, from: data).hosts ?? []
+    }
 
-        return settings.hosts?.flatMap { host -> [MoonlightGameEntity] in
+    static func allFavorites() throws -> [MoonlightGameEntity] {
+        return try savedHosts().flatMap { host -> [MoonlightGameEntity] in
             let launchHost = host.launchHost
             guard !launchHost.isEmpty else {
                 return []
@@ -193,10 +213,11 @@ private enum MoonlightGameStore {
                     host: launchHost,
                     appID: appID,
                     appName: app.name,
-                    displayHost: host.displayHost
+                    displayHost: host.displayHost,
+                    boxArtHost: launchHost
                 )
             }
-        } ?? []
+        }
     }
 }
 

@@ -15,6 +15,9 @@
 #include <string>
 #include <utility>
 #include <vector>
+#ifdef __SWITCH__
+#include <borealis/platforms/switch/half_joycon_mapping.hpp>
+#endif
 
 enum VideoCodec : int { H264, H265, AV1 };
 std::string getVideoCodecName(VideoCodec codec);
@@ -48,7 +51,11 @@ enum class DebugStatsCorner : int {
     BOTTOM_RIGHT = 3,
 };
 
-enum class ButtonOverrideType : int { NONE, SCREENSHOT, HOME };
+enum class ButtonOverrideType : int { NONE, SCREENSHOT, HOME, CHAT };
+
+enum class StreamStatsMode : int { OFF, COMPACT, DETAILED };
+
+enum class PowerProfile : int { AUTO, BATTERY_SAVER, PERFORMANCE };
 
 struct KeyMappingLayout {
     std::string title;
@@ -71,6 +78,7 @@ struct Host {
     std::string remoteAddress;
     std::string hostname;
     std::string mac;
+    std::string serverCert;
     std::vector<App> favorites;
     std::vector<HostEndpoint> endpoints;
 
@@ -486,6 +494,12 @@ class Settings : public Singleton<Settings> {
         return m_swap_ui_ab || m_swap_ui_xy;
     }
 
+    void set_stream_stats_mode(StreamStatsMode mode) { m_stream_stats_mode = mode; }
+    [[nodiscard]] StreamStatsMode stream_stats_mode() const { return m_stream_stats_mode; }
+
+    void set_power_profile(PowerProfile profile) { m_power_profile = profile; }
+    [[nodiscard]] PowerProfile power_profile() const { return m_power_profile; }
+
     void set_swap_joycon_stick_to_dpad(bool value) { m_swap_joycon_stick_to_dpad = value; }
     [[nodiscard]] bool swap_joycon_stick_to_dpad() const { return m_swap_joycon_stick_to_dpad; }
 
@@ -513,6 +527,9 @@ class Settings : public Singleton<Settings> {
     void set_mouse_input_options(KeyComboOptions options) { m_mouse_input_options = std::move(options); }
     [[nodiscard]] KeyComboOptions mouse_input_options() const { return m_mouse_input_options; }
 
+    void set_disconnect_options(KeyComboOptions options) { m_disconnect_options = std::move(options); }
+    [[nodiscard]] KeyComboOptions disconnect_options() const { return m_disconnect_options; }
+
     void set_volume_amplification(bool allow) { m_volume_amplification = allow; }
     [[nodiscard]] bool get_volume_amplification() const { return m_volume_amplification; }
 
@@ -521,7 +538,7 @@ class Settings : public Singleton<Settings> {
 
     void set_use_hw_decoding(bool hw_decoding) { m_use_hw_decoding = hw_decoding; }
     [[nodiscard]] bool use_hw_decoding() const {
-#if defined(__linux__) && defined(PLATFORM_DESKTOP)
+#if defined(__SWITCH2__) || (defined(__linux__) && defined(PLATFORM_DESKTOP))
         return m_use_hw_decoding;
 #else
         return true;
@@ -559,12 +576,15 @@ class Settings : public Singleton<Settings> {
     void set_rumble_force(float rumble_force) { m_rumble_force = int(rumble_force * 100); }
     [[nodiscard]] float get_rumble_force() const { return float(m_rumble_force) / 100.f; }
 
-    void set_mouse_speed_multiplier(int mouse_speed_multiplier) { m_mouse_speed_multiplier = mouse_speed_multiplier; }
+    void set_mouse_speed_multiplier(int mouse_speed_multiplier);
     [[nodiscard]] int get_mouse_speed_multiplier() const { return m_mouse_speed_multiplier; }
     // Slider 0..100 maps to effective mouse speed 0.1x .. 2.0x.
     [[nodiscard]] float mouse_speed_scale() const {
         return 0.1f + (static_cast<float>(m_mouse_speed_multiplier) / 100.f) * 1.9f;
     }
+
+    void set_mouse_scroll_multiplier(int percent);
+    [[nodiscard]] float get_mouse_scroll_multiplier() const { return m_mouse_scroll_multiplier / 100.0f; }
 
     void set_deadzone_stick_left(float deadzone) { m_deadzone_stick_left = deadzone; }
     [[nodiscard]] float get_deadzone_stick_left() const { return m_deadzone_stick_left; }
@@ -574,6 +594,10 @@ class Settings : public Singleton<Settings> {
 
     int get_current_mapping_layout();
     void set_current_mapping_layout(int layout) { m_current_mapping_layout = layout; }
+#ifdef __SWITCH__
+    const brls::HalfJoyConMapping& get_halfcon_mapping(brls::HalfJoyConSide side) const;
+    void set_halfcon_mapping(brls::HalfJoyConSide side, const brls::HalfJoyConMapping& mapping);
+#endif
 
     std::vector<KeyMappingLayout>* get_mapping_laouts() { return &m_mapping_laouts; }
 
@@ -595,7 +619,7 @@ class Settings : public Singleton<Settings> {
     int m_native_resolution_scale = 100;
     int m_fps = 60;
     int m_client_refresh_rate_x100 = 0;
-#ifdef __PSV__
+#if defined(__PSV__) || defined(__SWITCH2__)
     VideoCodec m_video_codec = H264;
 #else
     VideoCodec m_video_codec = H265;
@@ -640,6 +664,8 @@ class Settings : public Singleton<Settings> {
     bool m_write_log = false;
     bool m_swap_ui_ab = false;
     bool m_swap_ui_xy = false;
+    StreamStatsMode m_stream_stats_mode = StreamStatsMode::OFF;
+    PowerProfile m_power_profile = PowerProfile::AUTO;
     bool m_swap_joycon_stick_to_dpad = false;
     bool m_touchscreen_mouse_mode = false;
     bool m_swap_mouse_keys = false;
@@ -658,18 +684,27 @@ class Settings : public Singleton<Settings> {
     DebugStatsCorner m_debug_stats_corner = DebugStatsCorner::TOP_LEFT;
     bool m_volume_amplification = false;
     int m_mouse_speed_multiplier = 47; // ~1.0x with 0.1 + progress*1.9
-    int m_current_mapping_layout = 0;
+    int m_mouse_scroll_multiplier              = 100;
+    int m_current_mapping_layout               = 0;
+#ifdef __SWITCH__
+    std::array<brls::HalfJoyConMapping, 2> m_halfcon_mappings
+        = { brls::defaultHalfJoyConMapping(brls::HalfJoyConSide::LEFT),
+              brls::defaultHalfJoyConMapping(brls::HalfJoyConSide::RIGHT) };
+#endif
     std::vector<KeyMappingLayout> m_mapping_laouts;
-    KeyComboOptions m_guide_key_options{
+    KeyComboOptions m_guide_key_options {
+        .holdTime = 0,
+        .buttons  = { },
+    };
+    KeyComboOptions m_overlay_options {
+        .holdTime = 0,
+        .buttons  = { brls::ControllerButton::BUTTON_BACK, brls::ControllerButton::BUTTON_START },
+    };
+    KeyComboOptions m_mouse_input_options{
         .holdTime = 0,
         .buttons = {},
     };
-    KeyComboOptions m_overlay_options{
-        .holdTime = 0,
-        .buttons = {brls::ControllerButton::BUTTON_BACK,
-                    brls::ControllerButton::BUTTON_START},
-    };
-    KeyComboOptions m_mouse_input_options{
+    KeyComboOptions m_disconnect_options{
         .holdTime = 0,
         .buttons = {},
     };

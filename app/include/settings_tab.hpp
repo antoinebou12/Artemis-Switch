@@ -9,12 +9,14 @@
 
 #include <borealis.hpp>
 
+#include "Settings.hpp"
 #include "views/boolean_slider_cell.hpp"
 
 class SettingsTab : public brls::Box {
   public:
     SettingsTab();
     ~SettingsTab();
+    void willAppear(bool resetState = false) override;
 
     BRLS_BIND(brls::SelectorCell, resolution, "resolution");
     BRLS_BIND(brls::Header, resolutionLagWarning, "resolution_lag_warning");
@@ -31,6 +33,7 @@ class SettingsTab : public brls::Box {
     BRLS_BIND(brls::BooleanCell, requestHdr, "request_hdr");
     BRLS_BIND(brls::SelectorCell, decoder, "decoder");
     BRLS_BIND(brls::BooleanCell, hwDecoding, "use_hw_decoding");
+    BRLS_BIND(brls::SelectorCell, powerProfile, "power_profile");
     BRLS_BIND(brls::Header, header, "header");
     BRLS_BIND(brls::Slider, slider, "slider");
     BRLS_BIND(brls::SelectorCell, audioBackend, "audio_backend");
@@ -43,6 +46,7 @@ class SettingsTab : public brls::Box {
     BRLS_BIND(brls::BooleanCell, swapUiAb, "swap_ui_ab");
     BRLS_BIND(brls::BooleanCell, swapUiXy, "swap_ui_xy");
     BRLS_BIND(brls::DetailCell, swapGame, "swap_game");
+    BRLS_BIND(brls::DetailCell, halfconMapping, "halfcon_mapping");
     BRLS_BIND(brls::DetailCell, deadzoneStickLeft, "dead_zone_stick_left");
     BRLS_BIND(brls::DetailCell, deadzoneStickRight, "dead_zone_stick_right");
     BRLS_BIND(brls::Header, rumbleForceHeader, "rumble_slider_header");
@@ -57,6 +61,8 @@ class SettingsTab : public brls::Box {
     BRLS_BIND(brls::BooleanCell, disableOverlaySwipe, "disable_overlay_swipe");
     BRLS_BIND(brls::SelectorCell, mouseInputTime, "mouse_input_time");
     BRLS_BIND(brls::DetailCell, mouseInputButtons, "mouse_input_buttons");
+    BRLS_BIND(brls::SelectorCell, disconnectTime, "disconnect_time");
+    BRLS_BIND(brls::DetailCell, disconnectButtons, "disconnect_buttons");
     BRLS_BIND(brls::SelectorCell, keyboardType, "keyboard_type");
     BRLS_BIND(brls::SelectorCell, keyboardLocale, "keyboard_locale");
     BRLS_BIND(brls::SelectorCell, keyboardFingers, "keyboard_fingers");
@@ -70,7 +76,10 @@ class SettingsTab : public brls::Box {
     BRLS_BIND(brls::Slider, mouseSpeedSlider, "mouse_speed_slider");
     BRLS_BIND(brls::BooleanCell, showHostWebConfig, "show_host_web_config");
     BRLS_BIND(brls::BooleanCell, showPerformanceTab, "show_performance_tab");
+    BRLS_BIND(brls::Header, mouseScrollHeader, "mouse_scroll_header");
+    BRLS_BIND(brls::Slider, mouseScrollSlider, "mouse_scroll_slider");
     BRLS_BIND(brls::BooleanCell, writeLog, "writeLog");
+    BRLS_BIND(brls::SelectorCell, streamStats, "stream_stats");
 
     static brls::View* create();
 
@@ -80,4 +89,7 @@ class SettingsTab : public brls::Box {
     std::string getTextFromButtons(std::vector<brls::ControllerButton> buttons);
     NVGcolor getColorFromButtons(std::vector<brls::ControllerButton> buttons);
     void updateDeadZoneItems();
+#ifdef __SWITCH2__
+    void updateHwDecoding(VideoCodec selectedCodec);
+#endif
 };

@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Singleton.hpp"
+#include <array>
 #include <chrono>
 #include <cmath>
 #include <deque>
@@ -26,6 +27,13 @@ struct TimedFrame {
     AVFrame* frame = nullptr;
 };
 
+struct FrameCounter {
+    uint64_t second = 0;
+    size_t presented = 0;
+    size_t skipped = 0;
+    double latencyMs = -1.0;
+};
+
 class AVFrameQueue {
 public:
     explicit AVFrameQueue();
@@ -37,10 +45,11 @@ public:
     AVFrame* acquireWriteFrame();
     void recycleWriteFrame(AVFrame*& frame);
 
-    // The new lowLatency parameter selects the pacing path at configure time.
-    // Defaults to false so all existing call-sites stay compatible.
+    // lowLatency selects the pacing path at configure time. capacityLimit
+    // caps the queue for decoders with a small surface pool (0 = no cap).
     void configure(size_t queueLimit, int streamFps,
                    bool transferOwnershipEnabled,
+                   size_t capacityLimit = 0,
                    bool lowLatency = false);
 
     static size_t capacityFor(size_t configuredQueueSize);
@@ -67,6 +76,9 @@ public:
     void updatePresentCostMs(double renderP95Ms, double gpuSubmitP95Ms,
                              bool haveSamples);
 
+    void recordArrival(int64_t pts, std::chrono::steady_clock::time_point arrival);
+    [[nodiscard]] FrameCounter frameCounter() const;
+
     void cleanup();
 
 private:
@@ -82,6 +94,21 @@ private:
     void recordArrivalLocked(std::chrono::steady_clock::time_point now);
     void resetArrivalRateEstimatorLocked();
     void trimToPlayoutWindowLocked();
+    void updateFrameCounterLocked(std::chrono::steady_clock::time_point now);
+    void countPresentedLocked(const AVFrame* frame, std::chrono::steady_clock::time_point now);
+
+    struct Arrival {
+        int64_t pts = 0;
+        std::chrono::steady_clock::time_point time{};
+    };
+    std::array<Arrival, 64> arrivals{};
+    size_t nextArrival = 0;
+    std::chrono::steady_clock::time_point counterStart{};
+    size_t counterPresented = 0;
+    size_t counterSkippedBase = 0;
+    std::chrono::nanoseconds counterLatency{0};
+    size_t counterLatencySamples = 0;
+    FrameCounter lastFrameCounter;
 
     // Low-latency alpha-beta filter
     void updateLLFilterLocked(std::chrono::steady_clock::time_point now,
@@ -153,8 +180,9 @@ class AVFrameHolder : public Singleton<AVFrameHolder> {
         m_frame_queue.pushTransferred(frame);
     }
 
-    void get(const std::function<void(AVFrame*)>& fn) {
-        auto frame = m_frame_queue.pop();
+    void get(const std::function<void(AVFrame*)>& fn, bool* consumed = nullptr) {
+        auto frame = m_frame_queue.pop(consumed);
+
         if (frame) {
             fn(frame);
         }
@@ -168,9 +196,11 @@ class AVFrameHolder : public Singleton<AVFrameHolder> {
         m_frame_queue.recycleWriteFrame(frame);
     }
 
-    void prepare(int streamFps, bool transferOwnership = false) {
+    void prepare(int streamFps, bool transferOwnership = false,
+                 size_t capacityLimit = 0) {
         m_frame_queue.configure(Settings::instance().frames_queue_size(),
                                 streamFps, transferOwnership,
+                                capacityLimit,
                                 Settings::instance().low_latency_pacing());
     }
 
@@ -199,6 +229,11 @@ class AVFrameHolder : public Singleton<AVFrameHolder> {
         m_frame_queue.updatePresentCostMs(renderP95Ms, gpuSubmitP95Ms,
                                           haveSamples);
     }
+
+    void recordArrival(int64_t pts, std::chrono::steady_clock::time_point arrival) {
+        m_frame_queue.recordArrival(pts, arrival);
+    }
+    [[nodiscard]] FrameCounter getFrameCounter() const { return m_frame_queue.frameCounter(); }
 
   private:
     AVFrameQueue m_frame_queue;

@@ -24,16 +24,47 @@ artemis::remote::ProbeCache& peerProbeCache() {
 }
 } // namespace
 #endif
+#include "CryptoManager.hpp"
 #include "DiscoverManager.hpp"
 #include "NetBirdManager.hpp"
 #include "helper.hpp"
+#include "http.h"
 #include "main_tabs_view.hpp"
 #include "features/host/HostAddressParse.hpp"
+
+#include <algorithm>
+#include <cstring>
 
 #if defined(PLATFORM_IOS) || defined(PLATFORM_TVOS) || defined(PLATFORM_VISIONOS)
 extern void darwin_mdns_start(ServerCallback<std::vector<Host>>& callback);
 extern void darwin_mdns_stop();
 #endif
+
+namespace {
+std::string random_pin() {
+    // Drop the top of the range so that every PIN is equally likely
+    const uint32_t limit = UINT32_MAX - UINT32_MAX % 10000;
+    while (true) {
+        Data bytes = CryptoManager::random_bytes(sizeof(uint32_t));
+        if (bytes.size() != sizeof(uint32_t)) {
+            return "";
+        }
+
+        uint32_t value;
+        memcpy(&value, bytes.bytes(), sizeof(value));
+        if (value < limit) {
+            return fmt::format("{:04}", value % 10000);
+        }
+    }
+}
+
+std::string pin_expires_text(brls::Time deadline) {
+    brls::Time left = std::max<brls::Time>(deadline - brls::getCPUTimeUsec(), 0);
+    int seconds = (int)((left + 999999) / 1000000);
+    return brls::getStr("add_host/pair_expires",
+                        fmt::format("{}:{:02}", seconds / 60, seconds % 60));
+}
+} // namespace
 
 AddHostTab::AddHostTab() {
     // Inflate the tab from the XML file
@@ -560,34 +591,58 @@ void AddHostTab::connectHost(const Host& host) {
                         return;
                     }
 
-                    auto pin = fmt::format("{}{}{}{}", (int)rand() % 10, (int)rand() % 10,
-                            (int)rand() % 10, (int)rand() % 10);
+                    auto pin = random_pin();
+                    if (pin.empty()) {
+                        showError("error/unknown_error"_i18n,
+                                  [] { AddHostTab::startSearching(); });
+                        return;
+                    }
 
                     const CancellationToken cancellation;
                     const auto dialogDismissed =
                         std::make_shared<std::atomic_bool>(false);
+                    auto countdown = std::make_shared<brls::RepeatingTimer>();
                     brls::Dialog* dialog = createLoadingDialog(
                         "add_host/pair_prefix"_i18n + pin +
                             "add_host/pair_postfix"_i18n,
-                        [cancellation, dialogDismissed] {
+                        [cancellation, dialogDismissed, countdown] {
+                            countdown->stop();
                             dialogDismissed->store(true);
                             (void)cancellation.cancel();
                         });
+
+                    auto* label = (brls::Label*)dialog->getView("loading_text");
+                    std::string text = label->getFullText();
+                    brls::Time deadline = brls::getCPUTimeUsec() +
+                        (brls::Time)HTTPRequestTimeoutPairing * 1000000;
+                    label->setText(text + "\n" + pin_expires_text(deadline));
+                    countdown->setCallback([label, text, deadline] {
+                        label->setText(text + "\n" + pin_expires_text(deadline));
+                    });
+                    countdown->start(1000);
                     dialog->open();
 
                     ASYNC_RETAIN
                     GameStreamClient::instance().pair(
                         pairedHost, pin,
                         [ASYNC_TOKEN, pairedHost, dialog, cancellation,
-                         dialogDismissed](const GSResult<bool>& result) {
+                         dialogDismissed, countdown](const GSResult<bool>& result) {
                             ASYNC_RELEASE
+                            countdown->stop();
                             if (cancellation.isCancellationRequested()) {
                                 AddHostTab::startSearching();
                                 return;
                             }
                             const auto finish = [result, pairedHost] {
                                 if (result.isSuccess()) {
-                                    savePairedHost(pairedHost);
+                                    // Pin the certificate this host proved it
+                                    // owns while pairing.
+                                    Host saved = pairedHost;
+                                    saved.serverCert =
+                                        GameStreamClient::instance()
+                                            .server_data(saved)
+                                            .serverCert;
+                                    savePairedHost(saved);
                                     MainTabs::getInstanse()->refillTabs();
                                     AddHostTab::startSearching();
                                 } else {

@@ -1,4 +1,14 @@
 {
+    "halfcon": {
+        "title": "Half-con mapping layout",
+        "left": "Left Joy-Con",
+        "right": "Right Joy-Con",
+        "unmapped": "Not mapped",
+        "reset": "Reset defaults",
+        "select": "Select",
+        "start": "Start",
+        "guide": "Guide"
+    },
     "about": {
         "about": "Artemis Switch streams games from an Apollo or Sunshine PC. It is based on the original Moonlight-Switch codebase by XITRIX and Moonlight-Common-C. Apollo and Artemis (Moonlight Noir) by ClassicOldSong inspired host and client UX. Upstream licenses still apply — see LICENSE.",
         "link_gbatemp": "GbaTemp Page",
@@ -28,8 +38,12 @@
         "host_ip": "Host IP or hostname",
         "invalid_address": "Enter an IP, hostname, or hostname:port",
         "manual": "Manual",
+        "pair_expires": "The PIN expires in {}",
+        "pair_in_progress": "Another device is already pairing with this host",
         "pair_postfix": " on your host device",
         "pair_prefix": "Pair up\n\nEnter ",
+        "pair_timeout": "Pairing timed out\nEnter the PIN on your host and try again",
+        "pair_wrong_pin": "Incorrect PIN\nTry pairing again",
         "paired_error": "Already paired\nConfiguration has been updated",
         "extra_endpoints_none": "Optional extra LAN / Tailscale / public IPs",
         "extra_endpoints_count": "Extra addresses",
@@ -375,6 +389,7 @@
         "dialog_header": "Error",
         "host_not_found": "Host PC not found...",
         "ip_not_obtained": "Can't obtain IP address...",
+        "no_video": "The PC sent no video\nCheck that its firewall lets the video port through, then try again",
         "stream_start": "Failed to start stream...",
         "av1_decoder_unavailable": "AV1 is experimental and could not be opened.\n\nThis build has no hardware AV1 decode on Switch. Use H.264 or HEVC, or enable a software AV1 decoder.",
         "unknown_error": "Unknown problem has been occured..."
@@ -394,6 +409,7 @@
         "submit": "Done"
     },
     "host": {
+        "cert_changed": "The host's certificate has changed\nRemove this host and pair it again",
         "add_endpoint": "Add address",
         "add_endpoint_title": "Host address (LAN, Tailscale, public IP)",
         "connect": "Connect",
@@ -461,6 +477,7 @@
         "audio_backend": "Audio driver",
         "av1": "AV1 (Experimental)",
         "buttons": {
+            "chat": "Chat (C)",
             "home": "Home",
             "screenshot": "Screenshot"
         },
@@ -480,6 +497,9 @@
         "corner_bottom_left": "Bottom left",
         "corner_bottom_right": "Bottom right",
         "decoder_threads": "Decoder Threads",
+        "disconnect": "Disconnect from stream",
+        "disconnect_setup_message": "Press keys you'd like to use to disconnect from the stream:\n\n",
+        "disconnect_time": "Hold to disconnect in seconds",
         "fps": "FPS",
         "guide_key": "Guide key (clicks immediately)",
         "guide_key_buttons": "Buttons combination",
@@ -507,6 +527,7 @@
         "mouse": "Mouse",
         "mouse_input": "Mouse input mode",
         "mouse_input_setup_message": "Press keys you'd like to use to open Mouse input mode:\n\n",
+        "mouse_scroll_sensitivity": "Scroll sensitivity",
         "mouse_speed": "Mouse speed",
         "overlay": "Ingame overlay",
         "overlay_buttons": "Buttons combination",
@@ -515,6 +536,10 @@
         "overlay_time": "Hold to open in seconds",
         "overlay_zero_time": "0 (Immediately)",
         "paop": "Play Audio on PC",
+        "power": "Power",
+        "power_auto": "Auto",
+        "power_battery_saver": "Battery saver",
+        "power_performance": "Performance",
         "wireguard": "WireGuard VPN",
         "vpn": "VPN",
         "wireguard_enabled": "Enable WireGuard tunnel",
@@ -577,6 +602,9 @@
         "aspect_ratio_4_3": "4:3",
         "image_adjustments": "Image Adjustments",
         "dithering": "Dithering",
+        "stream_stats": "Stream statistics",
+        "stream_stats_compact": "Compact",
+        "stream_stats_detailed": "Detailed",
         "upscaling": "Upscaling (FSR1)",
         "rcas_sharpening": "RCAS sharpening (FSR)",
         "rumble_force": "Rumble force",
@@ -611,7 +639,6 @@
     },
     "streaming": {
         "connection": "Connection",
-        "debug_info": "Debug info",
         "disconnect": "Disconnect",
         "esc": "ESC button",
         "input": "Input",
@@ -620,6 +647,7 @@
         "mouse_input": "Enter mouse input mode",
         "mouse_speed": "Mouse speed",
         "options": "Options",
+        "oversize_keyframes": "The host's keyframes are too big for the decoder. Lower the bitrate.",
         "show_logs": "Show logs",
         "terminate": "Terminate app",
         "volume": "Volume"

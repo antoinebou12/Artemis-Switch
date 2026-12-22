@@ -1,9 +1,8 @@
 diff --git a/src/ControlStream.c b/src/ControlStream.c
+index 3babb7f..3c8c4f8 100644
 --- a/src/ControlStream.c
 +++ b/src/ControlStream.c
-@@ -137,9 +137,10 @@
- #define IDX_TERMINATION 7
- #define IDX_HDR_INFO 8
+@@ -154,7 +154,8 @@ static PPLT_CRYPTO_CONTEXT decryptionCtx;
  #define IDX_RUMBLE_TRIGGER_DATA 9
  #define IDX_SET_MOTION_EVENT 10
  #define IDX_SET_RGB_LED 11
@@ -13,43 +12,39 @@ diff --git a/src/ControlStream.c b/src/ControlStream.c
  
  #define CONTROL_STREAM_TIMEOUT_SEC 10
  #define CONTROL_STREAM_LINGER_TIMEOUT_SEC 2
-@@ -157,6 +158,8 @@
+@@ -172,6 +173,7 @@ static const short packetTypesGen3[] = {
      -1,     // Rumble triggers (unused)
      -1,     // Set motion event (unused)
      -1,     // Set RGB LED (unused)
 +    -1,     // Execute Server Command (unused)
-+    -1,     // Set Adaptive Triggers (unused)
+     -1,     // Set Adaptive Triggers (unused)
  };
  static const short packetTypesGen4[] = {
-     0x0606, // Request IDR frame
-@@ -171,6 +174,8 @@
+@@ -187,6 +189,7 @@ static const short packetTypesGen4[] = {
      -1,     // Rumble triggers (unused)
      -1,     // Set motion event (unused)
      -1,     // Set RGB LED (unused)
 +    -1,     // Execute Server Command (unused)
-+    -1,     // Set Adaptive Triggers (unused)
+     -1,     // Set Adaptive Triggers (unused)
  };
  static const short packetTypesGen5[] = {
-     0x0305, // Start A
-@@ -185,6 +190,8 @@
+@@ -202,6 +205,7 @@ static const short packetTypesGen5[] = {
      -1,     // Rumble triggers (unused)
      -1,     // Set motion event (unused)
      -1,     // Set RGB LED (unused)
 +    -1,     // Execute Server Command (unused)
-+    -1,     // Set Adaptive Triggers (unused)
+     -1,     // Set Adaptive Triggers (unused)
  };
  static const short packetTypesGen7[] = {
-     0x0305, // Start A
-@@ -199,6 +206,8 @@
+@@ -217,6 +221,7 @@ static const short packetTypesGen7[] = {
      -1,     // Rumble triggers (unused)
      -1,     // Set motion event (unused)
      -1,     // Set RGB LED (unused)
 +    -1,     // Execute Server Command (unused)
-+    -1,     // Set Adaptive Triggers (unused)
+     -1,     // Set Adaptive Triggers (unused)
  };
  static const short packetTypesGen7Enc[] = {
-     0x0302, // Request IDR frame
-@@ -213,6 +222,7 @@
+@@ -232,6 +237,7 @@ static const short packetTypesGen7Enc[] = {
      0x5500, // Rumble triggers (Sunshine protocol extension)
      0x5501, // Set motion event (Sunshine protocol extension)
      0x5502, // Set RGB LED (Sunshine protocol extension)
@@ -57,8 +52,8 @@ diff --git a/src/ControlStream.c b/src/ControlStream.c
      0x5503, // Set Adaptive Triggers (Sunshine protocol extension)
  };
  
-@@ -2084,3 +2094,15 @@
-     *metadata = hdrMetadata;
+@@ -2321,3 +2327,15 @@ bool LiGetHdrMetadata(PSS_HDR_METADATA metadata) {
+ 
      return true;
  }
 +
@@ -74,24 +69,22 @@ diff --git a/src/ControlStream.c b/src/ControlStream.c
 +               : -1;
 +}
 diff --git a/src/Limelight-internal.h b/src/Limelight-internal.h
+index f24bb94..e00fd22 100644
 --- a/src/Limelight-internal.h
 +++ b/src/Limelight-internal.h
-@@ -59,8 +59,9 @@
- #define CTRL_CHANNEL_KEYBOARD     0x02
+@@ -61,6 +61,7 @@ extern uint32_t EncryptionFeaturesEnabled;
  #define CTRL_CHANNEL_MOUSE        0x03
  #define CTRL_CHANNEL_PEN          0x04
  #define CTRL_CHANNEL_TOUCH        0x05
- #define CTRL_CHANNEL_UTF8         0x06
 +#define CTRL_CHANNEL_SERVERCTL    0x08 // Apollo server-control extension
  #define CTRL_CHANNEL_GAMEPAD_BASE 0x10 // 0x10 to 0x1F by controller index
  #define CTRL_CHANNEL_SENSOR_BASE  0x20 // 0x20 to 0x2F by controller index
  #define CTRL_CHANNEL_COUNT        0x30
 diff --git a/src/Limelight.h b/src/Limelight.h
+index 1489c44..f6bb2a6 100644
 --- a/src/Limelight.h
 +++ b/src/Limelight.h
-@@ -566,8 +566,13 @@
- // protocol statistics. This function will fail if the current GFE version does not use
- // ENet for the control stream (very old versions), or if the ENet peer is not connected.
+@@ -573,6 +573,11 @@ const char* LiGetStageName(int stage);
  // This function may only be called between LiStartConnection() and LiStopConnection().
  bool LiGetEstimatedRttInfo(uint32_t* estimatedRtt, uint32_t* estimatedRttVariance);
  

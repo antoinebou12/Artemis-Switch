@@ -133,23 +133,25 @@ std::string ipv4_port_suffix(const std::string& address) {
     return address.substr(firstColon);
 }
 
-bool connect_to_addresses_sync(const std::vector<std::string>& addresses,
-                               std::string& connectedAddress,
-                               SERVER_DATA& connectedServer,
-                               std::string& error,
-                               RemoteRouteLease& lease) {
+int connect_to_addresses_sync(const std::vector<std::string>& addresses,
+                              const std::string& serverCert,
+                              std::string& connectedAddress,
+                              SERVER_DATA& connectedServer,
+                              std::string& error,
+                              RemoteRouteLease& lease) {
     if (std::none_of(addresses.begin(), addresses.end(),
                      [](const std::string& address) {
                          return !address.empty();
                      })) {
         error = "Address is Empty";
-        return false;
+        return GS_FAILED;
     }
 
     error = "Address is Empty";
     connectedAddress.clear();
     connectedServer = SERVER_DATA{};
 
+    int result = GS_FAILED;
     for (const auto& address : addresses) {
         if (address.empty()) {
             continue;
@@ -178,7 +180,7 @@ bool connect_to_addresses_sync(const std::vector<std::string>& addresses,
                                                dialAddress);
 
         SERVER_DATA serverData{};
-        const int status = gs_init(&serverData, dialAddress);
+        const int status = gs_init(&serverData, dialAddress, serverCert);
         const std::string connectError =
             status == GS_OK ? std::string{} : gs_error();
         artemis::remote::logConnectionResult(candidateLease, dialAddress,
@@ -190,17 +192,26 @@ bool connect_to_addresses_sync(const std::vector<std::string>& addresses,
             connectedAddress = address;
             connectedServer = serverData;
             lease = std::move(candidateLease);
-            return true;
+            return GS_OK;
         }
 
+        // Another address failing must not hide a changed certificate
+        if (result == GS_CERT_MISMATCH) {
+            continue;
+        }
+
+        result = status;
         error = connectError;
+        if (status == GS_CERT_MISMATCH) {
+            continue;
+        }
         if (auto identity = artemis::host::probePunktfunkIdentity(address);
             identity && identity->kind == artemis::host::HostKind::Punktfunk) {
             error = artemis::host::punktfunkGameStreamRequiredError();
         }
     }
 
-    return false;
+    return result;
 }
 
 constexpr int WAKE_POLL_ATTEMPTS = 20;
@@ -618,8 +629,9 @@ void GameStreamClient::wake_up_host(const Host& host,
             }
             RemoteRouteLease lease;
             if (connect_to_addresses_sync(host.connection_addresses(),
-                                          connectedAddress, connectedServer,
-                                          error, lease)) {
+                                          host.serverCert, connectedAddress,
+                                          connectedServer, error,
+                                          lease) == GS_OK) {
                 auto& client = GameStreamClient::instance();
                 client.cache_server_data(connectedAddress, connectedServer);
                 client.m_active_addresses[host_key(host)] = connectedAddress;
@@ -655,7 +667,7 @@ void GameStreamClient::cache_server_data(const std::string& address,
 
 void GameStreamClient::connect_to_addresses(
     const std::vector<std::string>& addresses, const std::string& activeKey,
-    ServerCallback<SERVER_DATA>& callback) {
+    const std::string& serverCert, ServerCallback<SERVER_DATA>& callback) {
     if (std::none_of(addresses.begin(), addresses.end(),
                      [](const std::string& address) {
                          return !address.empty();
@@ -664,20 +676,24 @@ void GameStreamClient::connect_to_addresses(
         return;
     }
 
-    brls::async([this, addresses, activeKey, callback] {
+    brls::async([this, addresses, activeKey, serverCert, callback] {
         std::string connectedAddress;
         std::string error;
         SERVER_DATA connectedServer{};
         // Held here until ownership moves to m_active_routes below; if the
         // connect fails the lease destructs and stops the proxy.
         auto lease = std::make_shared<RemoteRouteLease>();
-        connect_to_addresses_sync(addresses, connectedAddress, connectedServer,
-                                  error, *lease);
+        const int status = connect_to_addresses_sync(
+            addresses, serverCert, connectedAddress, connectedServer, error,
+            *lease);
 
         brls::sync([this, callback, activeKey, connectedAddress,
-                    connectedServer, error, lease] {
+                    connectedServer, error, lease, status] {
             if (connectedAddress.empty()) {
-                callback(GSResult<SERVER_DATA>::failure(error));
+                callback(GSResult<SERVER_DATA>::failure(
+                    status == GS_CERT_MISMATCH ? "host/cert_changed"_i18n
+                                               : error,
+                    status));
                 return;
             }
 
@@ -698,7 +714,7 @@ void GameStreamClient::connect_to_addresses(
 
 void GameStreamClient::connect(const std::string& address,
                                ServerCallback<SERVER_DATA>& callback) {
-    connect_to_addresses({address}, "address:" + address, callback);
+    connect_to_addresses({address}, "address:" + address, "", callback);
 }
 
 bool GameStreamClient::prepare_remote_route_for_stream(
@@ -728,7 +744,21 @@ std::string GameStreamClient::active_address(const Host& host) const {
 
 void GameStreamClient::connect(const Host& host,
                                ServerCallback<SERVER_DATA>& callback) {
-    connect_to_addresses(host.connection_addresses(), host_key(host), callback);
+    connect_to_addresses(host.connection_addresses(), host_key(host),
+                         host.serverCert, callback);
+}
+
+static std::string pair_error(int status, const std::string& error) {
+    switch (status) {
+    case GS_PAIR_WRONG_PIN:
+        return "add_host/pair_wrong_pin"_i18n;
+    case GS_PAIR_IN_PROGRESS:
+        return "add_host/pair_in_progress"_i18n;
+    case GS_TIMEOUT:
+        return "add_host/pair_timeout"_i18n;
+    default:
+        return error;
+    }
 }
 
 void GameStreamClient::pair(const std::string& address, const std::string& pin,
@@ -767,7 +797,7 @@ void GameStreamClient::pair(const std::string& address, const std::string& pin,
                 if (status == GS_OK) {
                     callback(GSResult<bool>::success(true));
                 } else {
-                    callback(GSResult<bool>::failure(error));
+                    callback(GSResult<bool>::failure(pair_error(status, error)));
                 }
             });
         });

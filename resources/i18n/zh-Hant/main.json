@@ -1,4 +1,14 @@
 {
+    "halfcon": {
+        "title": "單個 Joy-Con 按鍵配置",
+        "left": "左 Joy-Con",
+        "right": "右 Joy-Con",
+        "unmapped": "未指派",
+        "reset": "恢復預設",
+        "select": "Select",
+        "start": "Start",
+        "guide": "Guide"
+    },
     "about": {
         "about": "Moonlight-Switch是Nintendo Switch平台的一個基於Moonlight-Common-C的第三方遊戲串流用戶端",
         "link_gbatemp": "GbaTemp頁面",
@@ -19,8 +29,12 @@
         "connect": "連接",
         "host_ip": "主機IP",
         "manual": "手動",
+        "pair_expires": "PIN 將在 {} 後過期",
+        "pair_in_progress": "另一台裝置正在與此主機配對",
         "pair_postfix": " on your host device",
         "pair_prefix": "配對\n\n在主機裝置上輸入 ",
+        "pair_timeout": "配對逾時\n請在主機上輸入 PIN 後重試",
+        "pair_wrong_pin": "PIN 不正確\n請重新配對",
         "paired_error": "已配對\n配置已經更新",
         "search": "搜尋",
         "search_error": "不可使用搜尋",
@@ -56,6 +70,7 @@
         "dialog_header": "錯誤",
         "host_not_found": "沒有找到主機……",
         "ip_not_obtained": "無法獲取IP位址……",
+        "no_video": "電腦沒有傳送影像\n請檢查電腦的防火牆是否放行影像連接埠，然後再試一次",
         "stream_start": "開始串流失敗……",
         "unknown_error": "發生了未知的錯誤……"
     },
@@ -74,6 +89,7 @@
         "submit": "完成"
     },
     "host": {
+        "cert_changed": "主機憑證已變更\n請移除此主機並重新配對",
         "connect": "連接",
         "fetching": "收取中……",
         "ready": "準備完成",
@@ -130,6 +146,7 @@
         "audio_backend": "音頻驅動",
         "av1": "AV1 (實驗性)",
         "buttons": {
+            "chat": "聊天（C）",
             "home": "Home",
             "screenshot": "Screenshot"
         },
@@ -142,6 +159,9 @@
         "debug": "除錯",
         "debugging_view": "顯示除錯畫面",
         "decoder_threads": "解碼器執行緒",
+        "disconnect": "斷開串流",
+        "disconnect_setup_message": "按下想使用的按鍵來斷開串流：\n\n",
+        "disconnect_time": "按住按鍵幾秒後斷開串流",
         "fps": "FPS",
         "guide_key": "嚮導鍵（立即按下）",
         "guide_key_buttons": "按鍵組合",
@@ -165,12 +185,17 @@
         "mouse_input": "滑鼠輸入模式",
         "mouse_input_setup_message": "按下想使用的按鍵來打開滑鼠輸入模式：\n\n",
         "mouse_speed": "滑鼠加速",
+        "mouse_scroll_sensitivity": "捲動靈敏度",
         "overlay": "遊戲中疊加層",
         "overlay_buttons": "按鍵組合",
         "overlay_setup_message": "按下想使用的按鍵來打開疊加層：\n\n",
         "overlay_time": "按住按鍵幾秒內打開疊加層",
         "overlay_zero_time": "0（立即）",
         "paop": "串流時在主機上也同時播放音訊",
+        "power": "電源",
+        "power_auto": "自動",
+        "power_battery_saver": "省電",
+        "power_performance": "效能",
         "quality": "串流質量 (更高的質量需要CPU超頻)",
         "request_hdr": "Request HDR Video (Vibepollo)",
         "resolution": "解析度",
@@ -181,6 +206,9 @@
         "resolution_scale": "縮放",
         "image_adjustments": "影像調整",
         "dithering": "抖動",
+        "stream_stats": "串流統計",
+        "stream_stats_compact": "簡潔",
+        "stream_stats_detailed": "詳細",
         "upscaling": "升尺度 (FSR1)",
         "rcas_sharpening": "RCAS 銳化 (FSR)",
         "rumble_force": "震動力度",
@@ -208,7 +236,6 @@
     },
     "streaming": {
         "connection": "連接選項",
-        "debug_info": "除錯訊息",
         "disconnect": "斷開連接",
         "esc": "ESC按鍵",
         "input": "輸入",
@@ -217,6 +244,7 @@
         "mouse_input": "進入滑鼠輸入模式",
         "mouse_speed": "滑鼠速度",
         "options": "選項",
+        "oversize_keyframes": "主機的關鍵影格對解碼器來說太大。請降低位元率。",
         "show_logs": "顯示日誌",
         "terminate": "終止應用程式",
         "volume": "音量"

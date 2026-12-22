@@ -1,4 +1,14 @@
 {
+    "halfcon": {
+        "title": "Joy-Con単体のボタン設定",
+        "left": "左Joy-Con",
+        "right": "右Joy-Con",
+        "unmapped": "割り当てなし",
+        "reset": "初期設定に戻す",
+        "select": "Select",
+        "start": "Start",
+        "guide": "Guide"
+    },
     "about": {
         "about": "Moonlight-Switch is a third-party game streaming client based on Moonlight-Common-C for the Nintendo Switch",
         "link_gbatemp": "GbaTemp Page",
@@ -19,8 +29,12 @@
         "connect": "接続",
         "host_ip": "ホストIP",
         "manual": "手動",
+        "pair_expires": "PINの有効期限まで残り {}",
+        "pair_in_progress": "別のデバイスがこのホストとペアリング中です",
         "pair_postfix": " ホストデバイス上",
         "pair_prefix": "ペアリング\n\n入力　",
+        "pair_timeout": "ペアリングがタイムアウトしました\nホストでPINを入力してもう一度お試しください",
+        "pair_wrong_pin": "PINが正しくありません\nもう一度ペアリングしてください",
         "paired_error": "すでにペアリングされています\n構成が更新されました",
         "search": "検索",
         "search_error": "検索できません",
@@ -56,6 +70,7 @@
         "dialog_header": "エラー",
         "host_not_found": "Host PC not found...",
         "ip_not_obtained": "Can't obtain IP address...",
+        "no_video": "PCから映像が届きませんでした\nPCのファイアウォールが映像用ポートを許可しているか確認して、もう一度お試しください",
         "stream_start": "Failed to start stream...",
         "unknown_error": "Unknown problem has been occured..."
     },
@@ -74,6 +89,7 @@
         "submit": "Done"
     },
     "host": {
+        "cert_changed": "ホストの証明書が変更されました\nこのホストを削除して、もう一度ペアリングしてください",
         "connect": "接続",
         "fetching": "フェッチ中...",
         "ready": "準備完了",
@@ -130,6 +146,7 @@
         "audio_backend": "Audio driver",
         "av1": "AV1 (実験的)",
         "buttons": {
+            "chat": "チャット（C）",
             "home": "Home",
             "screenshot": "Screenshot"
         },
@@ -142,6 +159,9 @@
         "debug": "デバッグ",
         "debugging_view": "デバッグビューを表示する",
         "decoder_threads": "デコーダースレッド",
+        "disconnect": "ストリームから切断",
+        "disconnect_setup_message": "ストリームから切断するために使用するキーを押します:\n\n",
+        "disconnect_time": "押し続けると数秒で切断します",
         "fps": "FPS",
         "guide_key": "ガイドキー (すぐにクリック)",
         "guide_key_buttons": "ボタンの組み合わせ",
@@ -165,12 +185,17 @@
         "mouse_input": "Mouse input mode",
         "mouse_input_setup_message": "Press keys you'd like to use to open Mouse input mode:\n\n",
         "mouse_speed": "マウスの加速",
+        "mouse_scroll_sensitivity": "スクロール感度",
         "overlay": "ゲーム内オーバーレイ",
         "overlay_buttons": "ボタンの組み合わせ",
         "overlay_setup_message": "オーバーレイを開くために使用するキーを押します:\n\n",
         "overlay_time": "押し続けると数秒で開きます",
         "overlay_zero_time": "0 (すぐに)",
         "paop": "PCでオーディオを再生する",
+        "power": "電源",
+        "power_auto": "自動",
+        "power_battery_saver": "バッテリー節約",
+        "power_performance": "パフォーマンス",
         "quality": "品質 (Higher settings requires CPU overclock)",
         "request_hdr": "Request HDR Video (Vibepollo)",
         "resolution": "解像度",
@@ -181,6 +206,9 @@
         "resolution_scale": "倍率",
         "image_adjustments": "画像調整",
         "dithering": "ディザリング",
+        "stream_stats": "ストリーム統計",
+        "stream_stats_compact": "簡易",
+        "stream_stats_detailed": "詳細",
         "upscaling": "アップスケーリング (FSR1)",
         "rcas_sharpening": "RCAS シャープ化 (FSR)",
         "rumble_force": "Rumble force",
@@ -208,7 +236,6 @@
     },
     "streaming": {
         "connection": "接続",
-        "debug_info": "デバッグ情報",
         "disconnect": "切断する",
         "esc": "エスケープボタン",
         "input": "入力",
@@ -217,6 +244,7 @@
         "mouse_input": "マウス入力モードに入る",
         "mouse_speed": "マウスの加速",
         "options": "設定",
+        "oversize_keyframes": "ホストのキーフレームがデコーダーには大きすぎます。ビットレートを下げてください。",
         "show_logs": "ログを表示する",
         "terminate": "アプリを終了します",
         "volume": "音量"

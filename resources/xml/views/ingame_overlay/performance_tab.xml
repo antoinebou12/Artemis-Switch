@@ -58,7 +58,7 @@
             <brls:DetailCell id="benchmark_save"/>
             <brls:DetailCell id="benchmark_reset"/>
             <brls:Header title="@i18n/settings/debug" paddingTop="60" lineTop="1px"/>
-            <brls:BooleanCell id="debug"/>
+            <brls:SelectorCell id="debug"/>
             <brls:BooleanCell id="onscreen_log"/>
         </brls:Box>
     </brls:ScrollingFrame>

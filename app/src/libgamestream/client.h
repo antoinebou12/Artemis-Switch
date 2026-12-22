@@ -60,12 +60,15 @@ typedef struct _SERVER_DATA {
     bool supportsExtendedLaunchOptions() const;
     bool supportsPreciseRefreshRate() const;
     bool isSunshine() const;
+    std::string serverCert;
+    std::string pinnedKey;
 } SERVER_DATA, *PSERVER_DATA;
 
 void gs_set_error(std::string error);
 std::string gs_error();
 
-int gs_init(PSERVER_DATA server, const std::string address);
+int gs_init(PSERVER_DATA server, const std::string address,
+            const std::string& serverCert = "");
 int gs_app_boxart(PSERVER_DATA server, int app_id, Data* out);
 struct APOLLO_LAUNCH_OPTIONS {
     bool virtualDisplay = false;

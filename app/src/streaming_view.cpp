@@ -10,6 +10,10 @@
 #endif
 
 #include "streaming_view.hpp"
+#ifdef __SWITCH2__
+#include "streaming/video/Vulkan/Switch2VulkanContext.hpp"
+#include "Switch2Clocks.hpp"
+#endif
 #include "AVFrameHolder.hpp"
 #include "InputManager.hpp"
 #include "click_gesture_recognizer.hpp"
@@ -32,6 +36,7 @@
 #include "utils/ArtemisPlatformFeatures.hpp"
 #include "utils/UsableMac.hpp"
 #include <Limelight.h>
+#include <algorithm>
 #include <chrono>
 #include <filesystem>
 #include <nanovg.h>
@@ -98,29 +103,50 @@ void setBottomBarStatus(const char *value) {
 #endif
 }
 
-void overrideButtonsIfNeeded(bool value) {
+void overrideButtonsIfNeeded(bool value)
+{
 #ifdef PLATFORM_SWITCH
-    ((SwitchInputManager*) brls::Application::getPlatform()->getInputManager())->setScreenshotButtonOverrideMode(ButtonOverrideMode::NONE);
-    ((SwitchInputManager*) brls::Application::getPlatform()->getInputManager())->setHomeButtonOverrideMode(ButtonOverrideMode::NONE);
-    if (!value) return;
+    auto* input = static_cast<SwitchInputManager*>(brls::Application::getPlatform()->getInputManager());
+    input->setHalfJoyConMappingEnabled(value);
+    input->setScreenshotButtonOverrideMode(ButtonOverrideMode::NONE);
+    input->setHomeButtonOverrideMode(ButtonOverrideMode::NONE);
+#ifdef __SWITCH2__
+    input->setChatButtonOverrideMode(ButtonOverrideMode::NONE);
+#endif
+    if (!value)
+        return;
 
-    switch (Settings::instance().get_overlay_system_button()) {
-        case ButtonOverrideType::NONE: break;
+    switch (Settings::instance().get_overlay_system_button())
+    {
+        case ButtonOverrideType::NONE:
+            break;
         case ButtonOverrideType::HOME:
-            ((SwitchInputManager*) brls::Application::getPlatform()->getInputManager())->setHomeButtonOverrideMode(ButtonOverrideMode::CUSTOM_EVENT);
-            break;  
+            input->setHomeButtonOverrideMode(ButtonOverrideMode::CUSTOM_EVENT);
+            break;
         case ButtonOverrideType::SCREENSHOT:
-            ((SwitchInputManager*) brls::Application::getPlatform()->getInputManager())->setScreenshotButtonOverrideMode(ButtonOverrideMode::CUSTOM_EVENT);
+            input->setScreenshotButtonOverrideMode(ButtonOverrideMode::CUSTOM_EVENT);
+            break;
+        case ButtonOverrideType::CHAT:
+#ifdef __SWITCH2__
+            input->setChatButtonOverrideMode(ButtonOverrideMode::CUSTOM_EVENT);
+#endif
             break;
     }
 
-    switch (Settings::instance().get_guide_system_button()) {
-        case ButtonOverrideType::NONE: break;
+    switch (Settings::instance().get_guide_system_button())
+    {
+        case ButtonOverrideType::NONE:
+            break;
         case ButtonOverrideType::HOME:
-            ((SwitchInputManager*) brls::Application::getPlatform()->getInputManager())->setHomeButtonOverrideMode(ButtonOverrideMode::GUIDE_BUTTON);
-            break;  
+            input->setHomeButtonOverrideMode(ButtonOverrideMode::GUIDE_BUTTON);
+            break;
         case ButtonOverrideType::SCREENSHOT:
-            ((SwitchInputManager*) brls::Application::getPlatform()->getInputManager())->setScreenshotButtonOverrideMode(ButtonOverrideMode::GUIDE_BUTTON);
+            input->setScreenshotButtonOverrideMode(ButtonOverrideMode::GUIDE_BUTTON);
+            break;
+        case ButtonOverrideType::CHAT:
+#ifdef __SWITCH2__
+            input->setChatButtonOverrideMode(ButtonOverrideMode::GUIDE_BUTTON);
+#endif
             break;
     }
 #endif
@@ -128,6 +154,9 @@ void overrideButtonsIfNeeded(bool value) {
 
 StreamingView::StreamingView(const Host& host, const AppInfo& app) : host(host), app(app) {
     Application::getPlatform()->disableScreenDimming(true);
+#ifdef __SWITCH2__
+    clocks = std::make_unique<Switch2Clocks>();
+#endif
 
     setFocusable(true);
     setHideHighlight(true);
@@ -141,14 +170,6 @@ StreamingView::StreamingView(const Host& host, const AppInfo& app) : host(host),
 
     session = new MoonlightSession(host.preferred_address(), app.app_id,
                                    app.app_uuid);
-
-#if ARTEMIS_END_STREAM_ON_FOCUS_LOSS
-    // Switch sleep/HOME: subscribe once here, not in onFocusGained (that fires
-    // when overlays close). Disabled on desktop so alt-tab does not kill streams.
-    windowFocusSubscription =
-        Application::getWindowFocusChangedEvent()->subscribe(
-            [this](bool focused) { this->onWindowFocusChanged(focused); });
-#endif
 
     // HOMEBREW exit / language restart: cancel host before ThreadPool dies.
     windowShouldCloseSubscription =
@@ -243,6 +264,12 @@ StreamingView::StreamingView(const Host& host, const AppInfo& app) : host(host),
                 }
             }, result.value().isSunshine());
         });
+
+    // Sleep and HOME (background/foreground on mobile). Subscribed once here,
+    // not in onFocusGained, which runs again every time an overlay closes.
+    windowFocusSubscription =
+        Application::getWindowFocusChangedEvent()->subscribe(
+            [this](bool focused) { this->onWindowFocusChanged(focused); });
 
     MoonlightInputManager::instance().reloadButtonMappingLayout();
 
@@ -339,10 +366,12 @@ StreamingView::StreamingView(const Host& host, const AppInfo& app) : host(host),
                 if (threshold != this->touchScrollCounter) {
                     Logger::debug("Scroll on: {}",
                                   threshold - this->touchScrollCounter);
-                    int invert = (Settings::instance().swap_mouse_scroll() ? -1 : 1) *
-                                 (pointer.naturalScrolling ? -1 : 1);
-                    char scrollCount = threshold - this->touchScrollCounter;
-                    LiSendScrollEvent(scrollCount * invert * pointer.scrollSensitivity);
+                    const int invert = (Settings::instance().swap_mouse_scroll() ? -1 : 1) *
+                                       (pointer.naturalScrolling ? -1 : 1);
+                    const int scrollCount = threshold - this->touchScrollCounter;
+                    MoonlightInputManager::instance().sendMouseScroll(
+                        {0, static_cast<float>(scrollCount * invert) *
+                                static_cast<float>(pointer.scrollSensitivity)});
                     this->touchScrollCounter = threshold;
                 }
             });
@@ -382,12 +411,17 @@ StreamingView::StreamingView(const Host& host, const AppInfo& app) : host(host),
 }
 
 void StreamingView::onFocusGained() {
+#ifdef __SWITCH2__
+    if (auto* context = Switch2VulkanContext::current())
+        context->setFrameDriven(true);
+#endif
     Box::onFocusGained();
 
     if (terminated)
         return;
 
     MoonlightInputManager::instance().setInputEnabled(true);
+    MoonlightInputManager::instance().setRumbleEnabled(windowFocused && !terminated);
 
     if (!blocked) {
         blocked = true;
@@ -410,9 +444,14 @@ void StreamingView::onFocusGained() {
 }
 
 void StreamingView::onFocusLost() {
+#ifdef __SWITCH2__
+    if (auto* context = Switch2VulkanContext::current())
+        context->setFrameDriven(false);
+#endif
     Box::onFocusLost();
 
     MoonlightInputManager::instance().setInputEnabled(false);
+    MoonlightInputManager::instance().setRumbleEnabled(false);
     MoonlightInputManager::instance().dropInput();
 
     releaseInputBlock();
@@ -425,6 +464,40 @@ void StreamingView::onFocusLost() {
 
     if (bottombarDelayTask != -1)
         cancelDelay(bottombarDelayTask);
+}
+
+void StreamingView::onWindowFocusChanged(bool focused) {
+    if (windowFocused == focused)
+        return;
+
+    windowFocused = focused;
+    Logger::info("StreamingView: window focus {}", focused ? "gained" : "lost");
+
+    if (!focused) {
+        // HOME menu or console sleep: stop sending input and stop rendering
+        // before the graphics service goes away underneath the session.
+        MoonlightInputManager::instance().dropInput();
+    }
+    MoonlightInputManager::instance().setRumbleEnabled(focused && this->focused && !terminated);
+
+#ifdef __SWITCH2__
+    if (!focused)
+        clocks->release("focus");
+#endif
+
+#if ARTEMIS_END_STREAM_ON_FOCUS_LOSS
+    // Sleep or HOME took focus. End the stream on the next draw() rather than
+    // calling terminate() inside the event iteration. The session is not
+    // suspended here, so its teardown still releases the renderer's mappings.
+    if (focused || terminated)
+        return;
+    MoonlightInputManager::instance().setInputEnabled(false);
+    pendingSuspendTerminate = true;
+#else
+    // Keep the session, but stop touching the GPU until the app is back.
+    if (session)
+        session->set_suspended(!focused);
+#endif
 }
 
 void StreamingView::draw(NVGcontext* vg, float x, float y, float width,
@@ -443,8 +516,15 @@ void StreamingView::draw(NVGcontext* vg, float x, float y, float width,
     }
 #endif
 
+    // Off screen, run nothing: no stream, input or overlays. This comes before
+    // the termination check so a session dropped because the console turned
+    // wifi off for sleep is not torn down while the compositor is stopped; the
+    // check below picks it up on the first frame back.
+    if (!windowFocused)
+        return;
+
     if (session->is_terminated()) {
-        terminate(false);
+        reportTermination();
         return;
     }
 
@@ -462,9 +542,15 @@ void StreamingView::draw(NVGcontext* vg, float x, float y, float width,
         session->draw(vg, (int)width, (int)height);
 #endif
     }
+#ifdef __SWITCH2__
+    updateClocks();
+#endif
 
     if (!tempInputLock && session->is_active())
         handleInput();
+    handleDisconnectCombo();
+    if (terminated)
+        return;
     handleOverlayCombo();
     handleMouseInputCombo();
 
@@ -491,75 +577,15 @@ void StreamingView::draw(NVGcontext* vg, float x, float y, float width,
 #endif
     }
 
-    if (draw_stats) {
-        auto stats = session->session_stats();
-
-        auto statistics = fmt::format(
-                    "Estimated host PC frame rate: {:.{}f} FPS\n"
-                        "Incoming frame rate from network: {:.{}f} FPS\n"
-                        "Decoding frame rate: {:.{}f} FPS\n"
-                        "Rendering frame rate: {:.{}f} FPS\n",
-                    stats->video_decode_stats.current_host_fps, 2,
-                    stats->video_decode_stats.current_received_fps, 2,
-                    stats->video_decode_stats.current_decoded_fps, 2,
-                    stats->video_render_stats.rendered_fps, 2);
-
-        statistics += fmt::format("Frames dropped by your network connection: {}\n"
-                                  "Average receive time: {:.{}f} | {:.{}f} ms\n"
-                                  "Average decode time: {:.{}f} | {:.{}f} ms\n"
-                                  "Average decoder delay: {:.{}f} | {:.{}f} ms\n"
-                                  "Average rendering time: {:.{}f} ms\n",
-                                  stats->video_decode_stats.network_dropped_frames,
-                                  stats->video_decode_stats.current_receive_time, 2,
-                                  stats->video_decode_stats.session_receive_time, 2,
-                                  stats->video_decode_stats.current_decoding_time, 2,
-                                  stats->video_decode_stats.session_decoding_time, 2,
-                                  stats->video_decode_stats.current_decoder_delay, 2,
-                                  stats->video_decode_stats.session_decoder_delay, 2,
-                                  stats->video_render_stats.rendering_time, 2);
-
-        if (stats->video_render_stats.gpu_timed_frames > 0) {
-            statistics += fmt::format("Average GPU render time: {:.{}f} ms\n",
-                                      stats->video_render_stats.gpu_rendering_time, 2);
-        }
-
-        if (stats->video_render_stats.post_processed_frames > 0) {
-            statistics += fmt::format(
-                "Average post-processing pass time: {:.{}f} ms (D:{:.{}f} | U:{:.{}f} | S:{:.{}f})\n",
-                /* "Post-processed frames: {} / {}\n", */
-                stats->video_render_stats.post_processing_time, 2,
-                stats->video_render_stats.dithering_time, 2,
-                stats->video_render_stats.upscaling_time, 2,
-                stats->video_render_stats.sharpening_time, 2
-                /*stats->video_render_stats.post_processed_frames, */
-                /*stats->video_render_stats.rendered_frames*/);
-        }
-
-        statistics += fmt::format("Frames queue underflows | skipped: {} | {}\n"
-                                  "Queue empty | startup holds: {} | {}\n"
-                                  "Queue overflow | paced skips: {} | {}\n"
-                                  "Scheduled frame holds: {}\n"
-                                  "Frames presented by local clock: {}\n"
-                                  "Playout resyncs | estimated source: {} | {:.2f} FPS\n"
-                                  "Max pushes between draws: {}\n"
-                                  "Frames queue depth | target | capacity: {} | {} | {}",
-                                  AVFrameHolder::instance().getFakeFrameStat(),
-                                  AVFrameHolder::instance().getFrameDropStat(),
-                                  AVFrameHolder::instance().getFrameQueueEmptyStat(),
-                                  AVFrameHolder::instance().getFrameQueueRebufferHoldStat(),
-                                  AVFrameHolder::instance().getFrameQueueOverflowDropStat(),
-                                  AVFrameHolder::instance().getFrameQueuePacingSkipStat(),
-                                  AVFrameHolder::instance().getFrameQueueScheduledHoldStat(),
-                                  AVFrameHolder::instance().getFrameQueueLocalClockPacedFrameStat(),
-                                  AVFrameHolder::instance().getFrameQueuePlayoutResyncStat(),
-                                  AVFrameHolder::instance().getFrameQueueEstimatedSourceFps(),
-                                  AVFrameHolder::instance().getFrameQueueMaxPushBurstStat(),
-                                  AVFrameHolder::instance().getFrameQueueSize(),
-                                  AVFrameHolder::instance().getFrameQueueTargetDepth(),
-                                  AVFrameHolder::instance().getFrameQueueCapacity());
-
+    const auto statsMode = Settings::instance().stream_stats_mode();
+    if (statsMode != StreamStatsMode::OFF) {
+        // The stats only change a few times a second; formatting them and
+        // laying the text out twice (blurred shadow + text) every frame cost
+        // a noticeable part of the frame. Rebuild the text every 250 ms and
+        // draw it once over a plain backdrop.
         nvgFontFaceId(vg, Application::getFont(FONT_REGULAR));
         nvgFontSize(vg, 20);
+        nvgFontBlur(vg, 0);
         const auto origin = artemis::ui::stats_overlay_origin(
             static_cast<artemis::ui::StatsCorner>(
                 Settings::instance().get_debug_stats_corner()),
@@ -570,18 +596,179 @@ void StreamingView::draw(NVGcontext* vg, float x, float y, float width,
         nvgTextAlign(vg, align);
 
         const float boxWidth = width - 40;
-        nvgFontBlur(vg, 1);
-        nvgFillColor(vg, nvgRGBA(0, 0, 0, 255));
-        nvgTextBox(vg, origin.alignRight ? origin.x - boxWidth : origin.x,
-                   origin.y, boxWidth, statistics.c_str(), nullptr);
+        const float boxX = origin.alignRight ? origin.x - boxWidth : origin.x;
+        const auto statsNow = std::chrono::steady_clock::now();
+        if (statsText.empty() ||
+            statsNow - statsTextTime >= std::chrono::milliseconds(250)) {
+            statsText = statsMode == StreamStatsMode::COMPACT
+                            ? buildCompactStatsText() + "\n" + buildFrameCounterText()
+                            : buildFrameCounterText() + "\n" + buildStatsText();
+            statsTextTime = statsNow;
+            nvgTextBoxBounds(vg, boxX, origin.y, boxWidth, statsText.c_str(), nullptr,
+                             statsBounds);
+        }
 
-        nvgFontBlur(vg, 0);
+        nvgBeginPath(vg);
+        nvgRect(vg, statsBounds[0] - 6, statsBounds[1] - 4,
+                statsBounds[2] - statsBounds[0] + 12,
+                statsBounds[3] - statsBounds[1] + 8);
+        nvgFillColor(vg, nvgRGBA(0, 0, 0, 170));
+        nvgFill(vg);
+
         nvgFillColor(vg, nvgRGBA(0, 255, 0, 255));
-        nvgTextBox(vg, origin.alignRight ? origin.x - boxWidth : origin.x,
-                   origin.y, boxWidth, statistics.c_str(), nullptr);
+        nvgTextBox(vg, boxX, origin.y, boxWidth, statsText.c_str(), nullptr);
     }
 
     Box::draw(vg, x, y, width, height, style, ctx);
+}
+
+static std::string videoFormatName(int format) {
+    std::string name = "H.264";
+    if (format & VIDEO_FORMAT_MASK_AV1)
+        name = "AV1";
+    else if (format & VIDEO_FORMAT_MASK_H265)
+        name = "HEVC";
+    if (format & VIDEO_FORMAT_MASK_10BIT)
+        name += " 10-bit";
+    return name;
+}
+
+static int videoFormatMask(VideoCodec codec) {
+    switch (codec) {
+    case H265:
+        return VIDEO_FORMAT_MASK_H265;
+    case AV1:
+        return VIDEO_FORMAT_MASK_AV1;
+    default:
+        return VIDEO_FORMAT_MASK_H264;
+    }
+}
+
+std::string StreamingView::buildCompactStatsText() {
+    const auto& requested = session->requested_config();
+    const int requestedCodec = videoFormatMask(Settings::instance().video_codec());
+
+    auto text = fmt::format("{}p{} | {} | {:.1f} Mbps", session->stream_height(),
+                            session->stream_fps(),
+                            videoFormatName(session->stream_format()),
+                            requested.bitrate / 1000.0);
+
+    if (session->stream_height() != requested.height ||
+        session->stream_fps() != requested.fps ||
+        !(session->stream_format() & requestedCodec)) {
+        text += fmt::format(" (requested {}p{} {})", requested.height,
+                            requested.fps, videoFormatName(requestedCodec));
+    }
+    return text;
+}
+
+std::string StreamingView::buildFrameCounterText() {
+    const auto counter = AVFrameHolder::instance().getFrameCounter();
+    const uint32_t lost = session->session_stats()->video_decode_stats.network_dropped_frames;
+    if (counter.second != frameCounterSecond) {
+        frameCounterLost = lost >= frameCounterLostBase ? lost - frameCounterLostBase : lost;
+        frameCounterLostBase = lost;
+        frameCounterSecond = counter.second;
+    }
+
+    auto text = fmt::format("Frames per second: {} shown | {} skipped | {} lost",
+                            counter.presented, counter.skipped, frameCounterLost);
+    if (counter.latencyMs >= 0) {
+        text += fmt::format(" | arrival to draw {:.1f} ms", counter.latencyMs);
+    }
+    return text;
+}
+
+#ifdef __SWITCH2__
+void StreamingView::updateClocks() {
+    if (!session->is_active()) {
+        clocks->release("stream-end");
+        return;
+    }
+
+    const auto& config = session->requested_config();
+    StreamMode mode;
+    mode.width = config.width;
+    mode.height = config.height;
+    mode.fps = config.fps;
+    mode.docked = appletGetOperationMode() == AppletOperationMode_Console;
+
+    const auto profile = Settings::instance().power_profile();
+    const bool lower = profile == PowerProfile::BATTERY_SAVER ||
+                       (profile == PowerProfile::AUTO && !mode.docked);
+    clocks->update(mode, lower, !focused || keyboard != nullptr,
+                  AVFrameHolder::instance().getFrameCounter(),
+                  session->session_stats()->video_decode_stats.network_dropped_frames);
+}
+#endif
+
+std::string StreamingView::buildStatsText() {
+    auto stats = session->session_stats();
+
+    auto statistics = fmt::format(
+                "Estimated host PC frame rate: {:.{}f} FPS\n"
+                    "Incoming frame rate from network: {:.{}f} FPS\n"
+                    "Decoding frame rate: {:.{}f} FPS\n"
+                    "Rendering frame rate: {:.{}f} FPS\n",
+                stats->video_decode_stats.current_host_fps, 2,
+                stats->video_decode_stats.current_received_fps, 2,
+                stats->video_decode_stats.current_decoded_fps, 2,
+                stats->video_render_stats.rendered_fps, 2);
+
+    statistics += fmt::format("Frames dropped by your network connection: {}\n"
+                              "Average receive time: {:.{}f} | {:.{}f} ms\n"
+                              "Average decode time: {:.{}f} | {:.{}f} ms\n"
+                              "Average decoder delay: {:.{}f} | {:.{}f} ms\n"
+                              "Average rendering time: {:.{}f} ms\n",
+                              stats->video_decode_stats.network_dropped_frames,
+                              stats->video_decode_stats.current_receive_time, 2,
+                              stats->video_decode_stats.session_receive_time, 2,
+                              stats->video_decode_stats.current_decoding_time, 2,
+                              stats->video_decode_stats.session_decoding_time, 2,
+                              stats->video_decode_stats.current_decoder_delay, 2,
+                              stats->video_decode_stats.session_decoder_delay, 2,
+                              stats->video_render_stats.rendering_time, 2);
+
+    if (stats->video_render_stats.gpu_timed_frames > 0) {
+        statistics += fmt::format("Average GPU render time: {:.{}f} ms\n",
+                                  stats->video_render_stats.gpu_rendering_time, 2);
+    }
+
+    if (stats->video_render_stats.post_processed_frames > 0) {
+        statistics += fmt::format(
+            "Average post-processing pass time: {:.{}f} ms (D:{:.{}f} | U:{:.{}f} | S:{:.{}f})\n",
+            /* "Post-processed frames: {} / {}\n", */
+            stats->video_render_stats.post_processing_time, 2,
+            stats->video_render_stats.dithering_time, 2,
+            stats->video_render_stats.upscaling_time, 2,
+            stats->video_render_stats.sharpening_time, 2
+            /*stats->video_render_stats.post_processed_frames, */
+            /*stats->video_render_stats.rendered_frames*/);
+    }
+
+    statistics += fmt::format("Frames queue underflows | skipped: {} | {}\n"
+                              "Queue empty | startup holds: {} | {}\n"
+                              "Queue overflow | paced skips: {} | {}\n"
+                              "Scheduled frame holds: {}\n"
+                              "Frames presented by local clock: {}\n"
+                              "Playout resyncs | estimated source: {} | {:.2f} FPS\n"
+                              "Max pushes between draws: {}\n"
+                              "Frames queue depth | target | capacity: {} | {} | {}",
+                              AVFrameHolder::instance().getFakeFrameStat(),
+                              AVFrameHolder::instance().getFrameDropStat(),
+                              AVFrameHolder::instance().getFrameQueueEmptyStat(),
+                              AVFrameHolder::instance().getFrameQueueRebufferHoldStat(),
+                              AVFrameHolder::instance().getFrameQueueOverflowDropStat(),
+                              AVFrameHolder::instance().getFrameQueuePacingSkipStat(),
+                              AVFrameHolder::instance().getFrameQueueScheduledHoldStat(),
+                              AVFrameHolder::instance().getFrameQueueLocalClockPacedFrameStat(),
+                              AVFrameHolder::instance().getFrameQueuePlayoutResyncStat(),
+                              AVFrameHolder::instance().getFrameQueueEstimatedSourceFps(),
+                              AVFrameHolder::instance().getFrameQueueMaxPushBurstStat(),
+                              AVFrameHolder::instance().getFrameQueueSize(),
+                              AVFrameHolder::instance().getFrameQueueTargetDepth(),
+                              AVFrameHolder::instance().getFrameQueueCapacity());
+    return statistics;
 }
 
 void StreamingView::addKeyboard() {
@@ -603,23 +790,6 @@ void StreamingView::removeKeyboard() {
 
 void StreamingView::clearControllerRumble() {
     MoonlightInputManager::instance().stopAllRumble();
-}
-
-void StreamingView::onWindowFocusChanged(bool focused) {
-#if !ARTEMIS_END_STREAM_ON_FOCUS_LOSS
-    (void)focused;
-    return;
-#else
-    if (focused || terminated)
-        return;
-
-    // Sleep or HOME took focus. End the stream on the next draw() rather than
-    // calling terminate() inside the event iteration.
-    Logger::info("StreamingView: window focus lost, will end the stream");
-    MoonlightInputManager::instance().setInputEnabled(false);
-    MoonlightInputManager::instance().dropInput();
-    pendingSuspendTerminate = true;
-#endif
 }
 
 void StreamingView::restoreGlobalSettingsIfNeeded() {
@@ -645,12 +815,27 @@ void StreamingView::releaseInputBlock() {
     Application::unblockInputs();
 }
 
+void StreamingView::reportTermination() {
+    if (terminationReported)
+        return;
+    terminationReported = true;
+
+    if (session->termination_error() != ML_ERROR_NO_VIDEO_TRAFFIC) {
+        terminate(false);
+        return;
+    }
+
+    showError("error/no_video"_i18n, [this]() { terminate(false); });
+}
+
 void StreamingView::terminate(bool terminateApp) {
     if (terminated)
         return;
     terminated = true;
     pendingTeardownTerminateApp = terminateApp;
 
+    // Also stops the motors, and keeps a late packet from restarting them.
+    MoonlightInputManager::instance().setRumbleEnabled(false);
     // Host deleted/closed the app: drop the stream input grab immediately so
     // the Applications list is not left with a stuck blockInputs token.
     MoonlightInputManager::instance().setInputEnabled(false);
@@ -841,15 +1026,32 @@ void StreamingView::handleInput() {
     }
 }
 
+// A combo counts only when one controller holds all of its buttons, so two
+// players can't open the overlay by pressing half of it each.
+static bool comboHeld(const std::vector<ControllerButton>& buttons) {
+    if (buttons.empty())
+        return false;
+
+    auto* input = Application::getPlatform()->getInputManager();
+    int controllers = std::min<int>(input->getControllersConnectedCount(), GAMEPADS_MAX);
+    for (int i = 0; i < controllers; i++) {
+        ControllerState controller{};
+        input->updateControllerState(&controller, i);
+
+        bool held = true;
+        for (auto button : buttons)
+            held &= controller.buttons[button];
+        if (held)
+            return true;
+    }
+    return false;
+}
+
 void StreamingView::handleOverlayCombo() {
     if (!this->focused)
         return;
 
     KeyComboOptions options = Settings::instance().overlay_options();
-
-    static ControllerState controller;
-    Application::getPlatform()->getInputManager()->updateUnifiedControllerState(
-        &controller);
 
     static std::chrono::high_resolution_clock::time_point clock_counter;
     static bool buttonState = false;
@@ -858,10 +1060,8 @@ void StreamingView::handleOverlayCombo() {
     auto duration = std::chrono::duration_cast<std::chrono::seconds>(
         std::chrono::high_resolution_clock::now() - clock_counter);
 
-    bool buttonsPressed = true;
-    for (auto button : options.buttons) {
-        buttonsPressed &= controller.buttons[button];
-    }
+    bool buttonsPressed = comboHeld(options.buttons);
+    buttonsPressed &= !disconnectComboHeld;
 
     if (!buttonState && buttonsPressed) {
         buttonState = true;
@@ -884,6 +1084,10 @@ void StreamingView::handleOverlayCombo() {
 
     if (Settings::instance().get_overlay_system_button() == ButtonOverrideType::SCREENSHOT)
         systemButtonOverlayPressed |= ((SwitchInputManager*) Application::getPlatform()->getInputManager())->isScreenshotButtonPressed();
+#ifdef __SWITCH2__
+    if (Settings::instance().get_overlay_system_button() == ButtonOverrideType::CHAT)
+        systemButtonOverlayPressed |= ((SwitchInputManager*) Application::getPlatform()->getInputManager())->isChatButtonPressed();
+#endif
 
     if (oldSystemButtonOverlayPressed != systemButtonOverlayPressed) {
         oldSystemButtonOverlayPressed = systemButtonOverlayPressed;
@@ -903,10 +1107,6 @@ void StreamingView::handleMouseInputCombo() {
     if (options.buttons.empty())
         return;
 
-    static ControllerState controller;
-    Application::getPlatform()->getInputManager()->updateUnifiedControllerState(
-        &controller);
-
     static std::chrono::high_resolution_clock::time_point clock_counter;
     static bool buttonState = false;
     static bool used = false;
@@ -914,10 +1114,7 @@ void StreamingView::handleMouseInputCombo() {
     auto duration = std::chrono::duration_cast<std::chrono::seconds>(
         std::chrono::high_resolution_clock::now() - clock_counter);
 
-    bool buttonsPressed = true;
-    for (auto button : options.buttons) {
-        buttonsPressed &= controller.buttons[button];
-    }
+    bool buttonsPressed = comboHeld(options.buttons);
 
     if (!buttonState && buttonsPressed) {
         buttonState = true;
@@ -930,6 +1127,37 @@ void StreamingView::handleMouseInputCombo() {
 
         auto overlay = new StreamingInputOverlay(this);
         Application::pushActivity(new Activity(overlay));
+    }
+}
+
+void StreamingView::handleDisconnectCombo() {
+    disconnectComboHeld = false;
+    if (!this->focused)
+        return;
+
+    KeyComboOptions options = Settings::instance().disconnect_options();
+    if (options.buttons.empty())
+        return;
+
+    static std::chrono::high_resolution_clock::time_point clock_counter;
+    static bool buttonState = false;
+    static bool used = false;
+
+    auto duration = std::chrono::duration_cast<std::chrono::seconds>(
+        std::chrono::high_resolution_clock::now() - clock_counter);
+
+    bool buttonsPressed = comboHeld(options.buttons);
+    disconnectComboHeld = buttonsPressed;
+
+    if (!buttonState && buttonsPressed) {
+        buttonState = true;
+        clock_counter = std::chrono::high_resolution_clock::now();
+    } else if (buttonState && !buttonsPressed) {
+        buttonState = false;
+        used = false;
+    } else if (buttonState && duration.count() >= options.holdTime && !used) {
+        used = true;
+        terminate(false);
     }
 }
 
@@ -948,19 +1176,21 @@ StreamingView::~StreamingView() {
 #ifdef __SWITCH__
     MoonlightInputManager::instance().setInputEnabled(false);
 #endif
+#ifdef __SWITCH2__
+    if (auto* context = Switch2VulkanContext::current())
+        context->setFrameDriven(false);
+#endif
 #ifdef PLATFORM_TVOS
     updatePreferredDisplayMode(false);
 #endif
-    
+
     Application::getPlatform()->disableScreenDimming(false);
+    Application::getWindowFocusChangedEvent()->unsubscribe(
+        windowFocusSubscription);
     Application::getPlatform()
         ->getInputManager()
         ->getKeyboardKeyStateChanged()
         ->unsubscribe(keysSubscription);
-#if ARTEMIS_END_STREAM_ON_FOCUS_LOSS
-    Application::getWindowFocusChangedEvent()->unsubscribe(
-        windowFocusSubscription);
-#endif
     Application::getWindowShouldCloseEvent()->unsubscribe(
         windowShouldCloseSubscription);
     releaseInputBlock();

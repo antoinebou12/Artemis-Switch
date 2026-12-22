@@ -45,7 +45,7 @@ private:
     BRLS_BIND(brls::DetailCell, benchmarkAction, "benchmark_action");
     BRLS_BIND(brls::DetailCell, benchmarkSave, "benchmark_save");
     BRLS_BIND(brls::DetailCell, benchmarkReset, "benchmark_reset");
-    BRLS_BIND(brls::BooleanCell, debugButton, "debug");
+    BRLS_BIND(brls::SelectorCell, debugButton, "debug");
     BRLS_BIND(brls::BooleanCell, onscreenLogButton, "onscreen_log");
     uint64_t previousReceived = 0;
     uint64_t previousDropped = 0;

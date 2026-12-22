@@ -1,4 +1,14 @@
 {
+    "halfcon": {
+        "title": "单个 Joy-Con 按键映射",
+        "left": "左 Joy-Con",
+        "right": "右 Joy-Con",
+        "unmapped": "未分配",
+        "reset": "恢复默认",
+        "select": "Select",
+        "start": "Start",
+        "guide": "Guide"
+    },
     "about": {
         "about": "Moonlight-Switch是Nintendo Switch平台的一个基于Moonlight-Common-C的第三方游戏串流客户端",
         "link_gbatemp": "GbaTemp页面",
@@ -19,8 +29,12 @@
         "connect": "连接",
         "host_ip": "主机IP",
         "manual": "手动",
+        "pair_expires": "PIN 将在 {} 后过期",
+        "pair_in_progress": "另一台设备正在与此主机配对",
         "pair_postfix": " 在计算机设备上输入",
         "pair_prefix": "配对\n\n在主机设备上输入 ",
+        "pair_timeout": "配对超时\n请在主机上输入 PIN 后重试",
+        "pair_wrong_pin": "PIN 不正确\n请重新配对",
         "paired_error": "已配对\n配置已经更新",
         "search": "搜索",
         "search_error": "不可使用搜索",
@@ -56,6 +70,7 @@
         "dialog_header": "错误",
         "host_not_found": "没有找到主机……",
         "ip_not_obtained": "无法获取IP地址……",
+        "no_video": "电脑没有发送视频\n请检查电脑的防火墙是否放行视频端口，然后重试",
         "stream_start": "开始串流失败……",
         "unknown_error": "发生了未知的错误……"
     },
@@ -74,6 +89,7 @@
         "submit": "完成"
     },
     "host": {
+        "cert_changed": "主机证书已更改\n请移除此主机并重新配对",
         "connect": "连接",
         "fetching": "收取中……",
         "ready": "准备完成",
@@ -130,6 +146,7 @@
         "audio_backend": "音频驱动",
         "av1": "AV1 (实验性)",
         "buttons": {
+            "chat": "聊天（C）",
             "home": "Home",
             "screenshot": "截图"
         },
@@ -142,6 +159,9 @@
         "debug": "调试",
         "debugging_view": "显示调试画面",
         "decoder_threads": "解码器线程",
+        "disconnect": "断开串流",
+        "disconnect_setup_message": "按下想使用的按键来断开串流：\n\n",
+        "disconnect_time": "按住按键几秒后断开串流",
         "fps": "FPS",
         "guide_key": "向导键（立即按下）",
         "guide_key_buttons": "按键组合",
@@ -165,12 +185,17 @@
         "mouse_input": "鼠标输入模式",
         "mouse_input_setup_message": "按下想使用的按键来打开鼠标输入模式：\n\n",
         "mouse_speed": "鼠标加速",
+        "mouse_scroll_sensitivity": "滚动灵敏度",
         "overlay": "游戏中叠加层",
         "overlay_buttons": "按键组合",
         "overlay_setup_message": "按下想使用的按键来打开叠加层：\n\n",
         "overlay_time": "按住按键几秒内打开叠加层",
         "overlay_zero_time": "0（立即）",
         "paop": "串流时在主机上也同时播放音频",
+        "power": "电源",
+        "power_auto": "自动",
+        "power_battery_saver": "省电",
+        "power_performance": "性能",
         "quality": "串流质量 (更高的质量需要CPU超频)",
         "request_hdr": "请求 HDR 视频 (Vibepollo)",
         "resolution": "分辨率",
@@ -181,6 +206,9 @@
         "resolution_scale": "缩放",
         "image_adjustments": "图像调整",
         "dithering": "抖动",
+        "stream_stats": "串流统计",
+        "stream_stats_compact": "简洁",
+        "stream_stats_detailed": "详细",
         "upscaling": "升尺度 (FSR1)",
         "rcas_sharpening": "RCAS 锐化 (FSR)",
         "rumble_force": "震动力度",
@@ -208,7 +236,6 @@
     },
     "streaming": {
         "connection": "连接选项",
-        "debug_info": "调试信息",
         "disconnect": "断开连接",
         "esc": "ESC按键",
         "input": "输入",
@@ -217,6 +244,7 @@
         "mouse_input": "进入鼠标输入模式",
         "mouse_speed": "鼠标速度",
         "options": "选项",
+        "oversize_keyframes": "主机的关键帧对解码器来说太大。请降低码率。",
         "show_logs": "显示日志",
         "terminate": "终止应用程序",
         "volume": "音量"

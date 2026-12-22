@@ -175,6 +175,12 @@ int http_request(const std::string& url, Data* data,
         curl_easy_setopt(curl, CURLOPT_HTTPHEADER, headers);
     }
 
+    if (!options.pinnedKey.empty() &&
+        curl_easy_setopt(curl, CURLOPT_PINNEDPUBLICKEY,
+                         options.pinnedKey.c_str()) != CURLE_OK) {
+        brls::Logger::warning("Curl: this TLS backend can't pin the host key");
+    }
+
     CURLcode res = curl_easy_perform(curl);
     long status = 0;
     curl_easy_getinfo(curl, CURLINFO_RESPONSE_CODE, &status);
@@ -202,7 +208,18 @@ int http_request(const std::string& url, Data* data,
         free(http_data);
         if (headers) curl_slist_free_all(headers);
         freeCurl(curl);
-        return tooLarge ? GS_INVALID : GS_FAILED;
+        if (tooLarge)
+            return GS_INVALID;
+        if (cancelled)
+            return GS_CANCELLED;
+        if (res == CURLE_OPERATION_TIMEDOUT)
+            return GS_TIMEOUT;
+        if (res == CURLE_SSL_PINNEDPUBKEYNOTMATCH) {
+            if (!options.suppressErrors)
+                gs_set_error("The host's certificate changed, pair it again");
+            return GS_CERT_MISMATCH;
+        }
+        return GS_FAILED;
     } else if (http_data->memory == nullptr) {
         brls::Logger::error("Curl: memory = NULL");
         free(http_data->memory);
