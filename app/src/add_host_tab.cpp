@@ -659,7 +659,8 @@ void AddHostTab::connectHost(const Host& host) {
                             } else {
                                 dialog->dismiss(finish);
                             }
-                        }, cancellation);
+                        },
+                        cancellation);
                 } else {
                     showError(result.error(),
                               [] { AddHostTab::startSearching(); });

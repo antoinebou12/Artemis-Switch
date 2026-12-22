@@ -511,14 +511,14 @@ void AVFrameQueue::updatePresentCostMs(double renderP95Ms, double gpuSubmitP95Ms
 void AVFrameQueue::cleanup() {
     std::lock_guard<std::mutex> lock(m_mutex);
 
-    arrivals              = {};
-    nextArrival           = 0;
-    counterStart          = {};
-    counterPresented      = 0;
-    counterSkippedBase    = 0;
-    counterLatency        = std::chrono::nanoseconds::zero();
+    arrivals = {};
+    nextArrival = 0;
+    counterStart = {};
+    counterPresented = 0;
+    counterSkippedBase = 0;
+    counterLatency = std::chrono::nanoseconds::zero();
     counterLatencySamples = 0;
-    lastFrameCounter      = {};
+    lastFrameCounter = {};
 
     fakeFrameUsedStat        = 0;
     framesDroppedStat        = 0;
