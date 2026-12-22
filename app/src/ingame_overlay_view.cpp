@@ -706,8 +706,7 @@ QuickTab::QuickTab(StreamingView* streamView) : streamView(streamView) {
     auto wireMatchedCommand = [this, commandsAllowed](
                                   DetailCell* cell,
                                   artemis::apollo::ServerCommandShortcutKind kind,
-                                  const std::string& titleKey,
-                                  const std::string& hintKey) {
+                                  const std::string& titleKey) {
         cell->setText(titleKey);
         if (!commandsAllowed) {
             cell->setVisibility(Visibility::GONE);
@@ -723,7 +722,7 @@ QuickTab::QuickTab(StreamingView* streamView) : streamView(streamView) {
             return;
         }
         cell->setVisibility(Visibility::VISIBLE);
-        cell->setDetailText(hintKey);
+        cell->setDetailText(match->advertisedName);
         const auto index = match->index;
         cell->registerClickAction([this, cell, index](View*) {
             if (index > UINT8_MAX)
@@ -737,12 +736,10 @@ QuickTab::QuickTab(StreamingView* streamView) : streamView(streamView) {
     };
     wireMatchedCommand(quickRestartServer,
                        artemis::apollo::ServerCommandShortcutKind::Restart,
-                       "artemis/overlay/restart_server"_i18n,
-                       "artemis/overlay/restart_server_hint"_i18n);
+                       "artemis/overlay/restart_server"_i18n);
     wireMatchedCommand(quickResetDisplay,
                        artemis::apollo::ServerCommandShortcutKind::ResetDisplay,
-                       "artemis/overlay/reset_display"_i18n,
-                       "artemis/overlay/reset_display_hint"_i18n);
+                       "artemis/overlay/reset_display"_i18n);
 
     quickServerCommands->setText("artemis/overlay/server_commands"_i18n);
     if (!commandsAllowed) {

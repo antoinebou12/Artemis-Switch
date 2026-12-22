@@ -186,9 +186,9 @@ aarch64-none-elf-nm build/switch/Moonlight.elf | grep -E " T (netbird_init|wg_in
 CI runs this check over the full symbol list and fails the build if any are
 missing.
 
-At runtime, the Remote Access status row appends "Unavailable (stub build)"
-whenever `wg_nx_is_real_backend()` is false, so a broken build cannot be
-mistaken for a working one.
+At runtime, Remote Access Status adds a "VPN support: VPN is not included in
+this build" row whenever `wg_nx_is_real_backend()` is false, so a broken build
+cannot be mistaken for a working one. A working build shows no such row.
 
 ## How a remote stream is routed
 

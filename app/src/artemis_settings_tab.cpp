@@ -727,10 +727,6 @@ ArtemisSettingsTab::ArtemisSettingsTab() {
     remoteAccessError->setText("settings/remote_access_last_error"_i18n);
     wireguardBackendStatus->setText(
         "settings/remote_access_backend_wireguard"_i18n);
-    netbirdBackendStatus->setText(
-        "settings/remote_access_backend_netbird"_i18n);
-    tailscaleBackendStatus->setText(
-        "settings/remote_access_backend_tailscale"_i18n);
 
     // These rows are read-only readouts; keep them out of the focus order.
     for (brls::DetailCell* row :
@@ -738,8 +734,6 @@ ArtemisSettingsTab::ArtemisSettingsTab() {
           static_cast<brls::DetailCell*>(remoteAccessPeers),
           static_cast<brls::DetailCell*>(remoteAccessError),
           static_cast<brls::DetailCell*>(wireguardBackendStatus),
-          static_cast<brls::DetailCell*>(netbirdBackendStatus),
-          static_cast<brls::DetailCell*>(tailscaleBackendStatus),
           static_cast<brls::DetailCell*>(wireguardStatus)}) {
         row->setFocusable(false);
     }
@@ -765,8 +759,6 @@ ArtemisSettingsTab::ArtemisSettingsTab() {
     remoteAccessPeers->removeFromSuperView(true);
     remoteAccessError->removeFromSuperView(true);
     wireguardBackendStatus->removeFromSuperView(true);
-    netbirdBackendStatus->removeFromSuperView(true);
-    tailscaleBackendStatus->removeFromSuperView(true);
 #endif
 
     refreshValues();
@@ -861,20 +853,13 @@ void ArtemisSettingsTab::refreshRemoteAccessRows() {
     show(wireguardStatus, active);
     show(remoteAccessAddress, active);
     show(remoteAccessPeers, active && (visible.netBird || visible.tailscale));
+    // A working backend is the normal case and needs no row. Only a build that
+    // cannot move packets says so, so it never looks like a working one.
 #if defined(ENABLE_WIREGUARD)
-    show(wireguardBackendStatus, active);
+    show(wireguardBackendStatus,
+         active && !WireGuardManager::backend_is_real());
 #else
     show(wireguardBackendStatus, false);
-#endif
-#if defined(ENABLE_NETBIRD)
-    show(netbirdBackendStatus, active);
-#else
-    show(netbirdBackendStatus, false);
-#endif
-#if defined(ENABLE_TAILSCALE)
-    show(tailscaleBackendStatus, active);
-#else
-    show(tailscaleBackendStatus, false);
 #endif
 
     if (visible.netBird) {
@@ -926,20 +911,8 @@ void ArtemisSettingsTab::refreshRemoteAccessStatus() {
     if (!error.empty())
         remoteAccessError->setDetailText(brls::getStr(error));
 
-    // Diagnostics row states which backend is actually linked, so a build that
-    // cannot move packets can never look like a working one.
     wireguardBackendStatus->setDetailText(
-        WireGuardManager::backend_is_real()
-            ? "settings/remote_access_backend_isolated_real"_i18n
-            : "settings/remote_access_backend_stub"_i18n);
-#if defined(ENABLE_NETBIRD)
-    netbirdBackendStatus->setDetailText(
-        "settings/remote_access_backend_isolated_real"_i18n);
-#endif
-#if defined(ENABLE_TAILSCALE)
-    tailscaleBackendStatus->setDetailText(
-        "settings/remote_access_backend_experimental"_i18n);
-#endif
+        "settings/remote_access_backend_stub"_i18n);
 #endif
 }
 

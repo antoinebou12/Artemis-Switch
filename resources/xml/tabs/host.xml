@@ -8,7 +8,7 @@
         axis="column"
         alignItems="stretch"
         grow="1.0" >
-        
+
         <brls:Box
             width="10000"
             height="auto"
@@ -18,11 +18,11 @@
             paddingRight="@style/brls/tab_details/padding_right"
             paddingBottom="@style/brls/tab_details/padding_bottom"
             paddingLeft="@style/brls/tab_details/padding_left">
-            
+
             <brls:Header
                 id="header"
-                title="Status: Unactive"/>
-                
+                title="@i18n/host/status"/>
+
             <brls:DetailCell
                 id="connect"/>
 
@@ -30,7 +30,7 @@
                 id="remove"
                 lineTop="1px"
                 marginTop="24"/>
-                  
+
         </brls:Box>
 
     </brls:ScrollingFrame>

@@ -4,6 +4,8 @@ import re
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+I18N_ROOT = ROOT / "resources/i18n"
+PLACEHOLDER = re.compile(r"\{[^{}]*\}")
 LOCALES = {
     "en-US": ROOT / "resources/i18n/en-US/main.json",
     "fr": ROOT / "resources/i18n/fr/main.json",
@@ -53,7 +55,33 @@ def no_duplicate_keys(pairs):
     return dict(pairs)
 
 
+def check_every_locale():
+    """Other locales may be incomplete (Borealis falls back to en-US per key),
+    but what they do translate has to exist and format like the English."""
+    base = I18N_ROOT / "en-US/main.json"
+    english = flatten(json.loads(base.read_text(encoding="utf-8")))
+    for path in sorted(I18N_ROOT.glob("*/main.json")):
+        locale = path.parent.name
+        try:
+            strings = flatten(json.loads(path.read_text(encoding="utf-8"),
+                                         object_pairs_hook=no_duplicate_keys))
+        except AssertionError as exc:
+            raise AssertionError(f"{locale}: {exc}") from None
+        unknown = strings.keys() - english.keys()
+        assert not unknown, f"{locale} translates unknown keys: {sorted(unknown)}"
+        for key, text in strings.items():
+            assert sorted(PLACEHOLDER.findall(text)) == sorted(
+                PLACEHOLDER.findall(english[key])
+            ), f"{locale} placeholders differ from English in {key}"
+        assert "Artemis Switch" in strings["about/version"], (
+            f"{locale} about/version does not name Artemis Switch")
+        if locale == "fr":
+            missing = english.keys() - strings.keys()
+            assert not missing, f"French is missing: {sorted(missing)}"
+
+
 def main():
+    check_every_locale()
     locale_keys = {}
     for locale, path in LOCALES.items():
         try:

@@ -26,8 +26,7 @@ std::string host_subtitle(const Host& host) {
     if (addresses.size() == 1) {
         return addresses.front();
     }
-    return addresses.front() + " | +" +
-           std::to_string(addresses.size() - 1) + " more";
+    return addresses.front() + " · +" + std::to_string(addresses.size() - 1);
 }
 } // namespace
 
@@ -83,7 +82,9 @@ HostTab::HostTab(const Host& host) : host(host) {
             this->present(new AppListView(this->host));
             break;
         case UNAVAILABLE:
-            if (GameStreamClient::can_wake_up_host(this->host)) {
+            if (!GameStreamClient::can_wake_up_host(this->host)) {
+                reloadHost();
+            } else {
                 const auto wakeRequestId = ++this->wakeRequestGeneration;
                 this->canceledWakeRequestGeneration = 0;
 
@@ -218,7 +219,9 @@ void HostTab::reloadHost() {
             } else {
                 header->setTitle("host/status"_i18n + ": " +
                                  "host/unable"_i18n);
-                connect->setText("host/wake_up"_i18n);
+                connect->setText(GameStreamClient::can_wake_up_host(this->host)
+                                     ? "host/wake_up"_i18n
+                                     : "host/retry"_i18n);
                 state = UNAVAILABLE;
                 setActionAvailable(ControllerButton::BUTTON_RB, false);
                 setActionAvailable(ControllerButton::BUTTON_Y, false);

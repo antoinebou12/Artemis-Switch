@@ -108,7 +108,7 @@ void overrideButtonsIfNeeded(bool value) {
         case ButtonOverrideType::NONE: break;
         case ButtonOverrideType::HOME:
             ((SwitchInputManager*) brls::Application::getPlatform()->getInputManager())->setHomeButtonOverrideMode(ButtonOverrideMode::CUSTOM_EVENT);
-            break;  
+            break;
         case ButtonOverrideType::SCREENSHOT:
             ((SwitchInputManager*) brls::Application::getPlatform()->getInputManager())->setScreenshotButtonOverrideMode(ButtonOverrideMode::CUSTOM_EVENT);
             break;
@@ -118,7 +118,7 @@ void overrideButtonsIfNeeded(bool value) {
         case ButtonOverrideType::NONE: break;
         case ButtonOverrideType::HOME:
             ((SwitchInputManager*) brls::Application::getPlatform()->getInputManager())->setHomeButtonOverrideMode(ButtonOverrideMode::GUIDE_BUTTON);
-            break;  
+            break;
         case ButtonOverrideType::SCREENSHOT:
             ((SwitchInputManager*) brls::Application::getPlatform()->getInputManager())->setScreenshotButtonOverrideMode(ButtonOverrideMode::GUIDE_BUTTON);
             break;
@@ -469,18 +469,20 @@ void StreamingView::draw(NVGcontext* vg, float x, float y, float width,
     handleMouseInputCombo();
 
     if (session->connection_status_is_poor()) {
+        const std::string badConnection =
+            "\uE140 " + "streaming/bad_connection"_i18n;
         nvgFontSize(vg, 20);
         nvgTextAlign(vg, NVG_ALIGN_LEFT | NVG_ALIGN_MIDDLE);
 
         nvgFontBlur(vg, 3);
         nvgFillColor(vg, nvgRGBA(0, 0, 0, 255));
         nvgFontFaceId(vg, Application::getFont(FONT_REGULAR));
-        nvgText(vg, 50, height - 28, "\uE140 Bad connection...", nullptr);
+        nvgText(vg, 50, height - 28, badConnection.c_str(), nullptr);
 
         nvgFontBlur(vg, 0);
         nvgFillColor(vg, nvgRGBA(255, 255, 255, 255));
         nvgFontFaceId(vg, Application::getFont(FONT_REGULAR));
-        nvgText(vg, 50, height - 28, "\uE140 Bad connection...", nullptr);
+        nvgText(vg, 50, height - 28, badConnection.c_str(), nullptr);
     }
 
     if (session->use_hdr() != m_use_hdr) {
@@ -951,7 +953,7 @@ StreamingView::~StreamingView() {
 #ifdef PLATFORM_TVOS
     updatePreferredDisplayMode(false);
 #endif
-    
+
     Application::getPlatform()->disableScreenDimming(false);
     Application::getPlatform()
         ->getInputManager()
