@@ -41,7 +41,8 @@ EOF
 (
   cd "$stage_dir"
   tar -czf "$out_dir/Artemis-Switch-$safe_version-source.tar.gz" "Artemis-Switch-$safe_version"
-  zip -qr "$out_dir/Artemis-Switch-$safe_version-source.zip" "Artemis-Switch-$safe_version"
+  # -y keeps links as links: one points back at the repository root.
+  zip -qry "$out_dir/Artemis-Switch-$safe_version-source.zip" "Artemis-Switch-$safe_version"
 )
 
 for asset in \
