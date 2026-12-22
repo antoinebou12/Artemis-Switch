@@ -38,11 +38,14 @@
             <brls:DetailCell id="guide_key_buttons"/>
             <brls:SelectorCell id="guide_by_system_button"/>
 
+            <brls:Header id="mouse_scroll_header" title="@i18n/settings/mouse_scroll_sensitivity" subtitle="x1.00" paddingTop="60" lineTop="1px"/>
+            <brls:Slider id="mouse_scroll_slider" width="auto" height="84" grow="1"/>
             <brls:Header id="image_adjustments_header" title="@i18n/settings/image_adjustments" paddingTop="60" lineTop="1px"/>
             <BooleanSliderCell id="dithering"/>
             <brls:BooleanCell id="upscaling"/>
             <brls:SelectorCell id="upscaling_mode"/>
             <BooleanSliderCell id="rcas"/>
+            <brls:SelectorCell id="power_profile"/>
         </brls:Box>
     </brls:ScrollingFrame>
 </brls:Box>

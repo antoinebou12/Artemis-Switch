@@ -165,6 +165,16 @@ target_include_directories(host_identity_probe_test PRIVATE
 target_compile_features(host_identity_probe_test PRIVATE cxx_std_20)
 add_test(NAME host_identity_probe_test COMMAND host_identity_probe_test)
 
+# Builds the pinning functions extracted from the app sources against fakes.
+# It drives a GCC-style compiler itself, so MSVC builds leave it out.
+find_package(Python3 COMPONENTS Interpreter)
+if(Python3_FOUND AND NOT MSVC)
+    add_test(NAME cert_pinning_test
+             COMMAND "${Python3_EXECUTABLE}"
+                     "${REPO_ROOT}/scripts/test_cert_pinning.py"
+                     "${CMAKE_CXX_COMPILER}")
+endif()
+
 add_executable(present_deadline_test
     "${REPO_ROOT}/tests/present_deadline_test.cpp"
 )
@@ -207,10 +217,24 @@ add_artemis_test(frame_rate_options_test
     app/src/features/stream/FrameRateOptions.cpp
     app/src/features/stream)
 
+add_executable(stream_failure_test
+    "${REPO_ROOT}/tests/stream_failure_test.cpp")
+target_include_directories(stream_failure_test PRIVATE
+    "${REPO_ROOT}/app/src/streaming")
+target_compile_features(stream_failure_test PRIVATE cxx_std_20)
+add_test(NAME stream_failure_test COMMAND stream_failure_test)
+
 add_artemis_test(video_codec_formats_test
     tests/video_codec_formats_test.cpp
     app/src/features/stream/VideoCodecFormats.cpp
     app/src/features/stream)
+
+add_executable(stream_encryption_test
+    "${REPO_ROOT}/tests/stream_encryption_test.cpp")
+target_include_directories(stream_encryption_test PRIVATE
+    "${REPO_ROOT}/app/src/features/stream")
+target_compile_features(stream_encryption_test PRIVATE cxx_std_20)
+add_test(NAME stream_encryption_test COMMAND stream_encryption_test)
 
 add_artemis_test(bitrate_steps_test
     tests/bitrate_steps_test.cpp

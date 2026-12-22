@@ -1,5 +1,6 @@
 #ifdef __SWITCH__
 #include <switch.h>
+#include <borealis/platforms/switch/switch_input.hpp>
 #endif
 
 #include "InputManager.hpp"
@@ -71,7 +72,10 @@ static int ArtemisSendControllerMotionEvent(uint8_t controllerNumber,
         consoleMotion.observeMissing(steadyNowMs());
         return 0;
     }
-    consoleMotion.observeNative();
+    // Every player reports motion now. Only player 1's own samples say that the
+    // handheld sensor works; another pad must not cancel its fallback.
+    if (controllerNumber == UINT8_MAX || controllerNumber == 0)
+        consoleMotion.observeNative();
 #endif
     const int slot = controllerNumber == UINT8_MAX ? 0 : controllerNumber;
     const uint64_t nowMs = steadyNowMs();

@@ -1,5 +1,6 @@
 #pragma once
 
+#include <cstddef>
 #include <string_view>
 
 namespace artemis::input {
@@ -26,6 +27,7 @@ struct PointerSettings {
     bool naturalScrolling = true;
     bool tapToClick = true;
     bool twoFingerRightClick = true;
+    bool twoFingerScroll = true;
     float sensitivityX = 1.0f;
     float sensitivityY = 1.0f;
     float scrollSensitivity = 1.0f;
@@ -39,5 +41,8 @@ const char* pointerModeName(PointerMode mode);
 bool pointerModeFromName(std::string_view name, PointerMode& mode);
 bool isTrackpadMode(PointerMode mode);
 bool isAbsoluteMode(PointerMode mode);
+// Trackpad modes: with two-finger scrolling off, a multi-finger drag does
+// nothing instead of moving the pointer.
+bool panMovesPointer(const PointerSettings& settings, std::size_t fingers);
 
 } // namespace artemis::input

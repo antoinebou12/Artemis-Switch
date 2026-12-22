@@ -108,11 +108,15 @@ size_t AVFrameQueue::capacityFor(size_t configuredQueueSize) {
 
 void AVFrameQueue::configure(size_t queueLimit, int configuredStreamFps,
                              bool transferOwnershipEnabled,
+                             size_t capacityLimit,
                              bool lowLatencyEnabled) {
     std::lock_guard<std::mutex> lock(m_mutex);
 
     const size_t configuredDepth = std::max<size_t>(queueLimit, 1);
     limit         = capacityFor(configuredDepth);
+    if (capacityLimit) {
+        limit = std::min(limit, capacityLimit);
+    }
     lowLatency    = lowLatencyEnabled;
 
     if (lowLatency) {
@@ -123,6 +127,7 @@ void AVFrameQueue::configure(size_t queueLimit, int configuredStreamFps,
         targetBufferedFrames = configuredDepth > 1
             ? std::min<size_t>(configuredDepth - 1, 2) : 0;
     }
+    targetBufferedFrames = std::min(targetBufferedFrames, limit - 1);
 
     transferOwnership        = transferOwnershipEnabled;
     streamFps                = configuredStreamFps;
@@ -220,6 +225,7 @@ AVFrame* AVFrameQueue::pop(bool* consumed) {
     }
 
     const auto now = std::chrono::steady_clock::now();
+    updateFrameCounterLocked(now);
 
     // ========================================================================
     // LOW-LATENCY PATH
@@ -256,6 +262,7 @@ AVFrame* AVFrameQueue::pop(bool* consumed) {
             selected.networkComplete, selected.decodeDone, now);
         recycleFrame(freeQueue, bufferFrame);
         bufferFrame = selected.frame;
+        countPresentedLocked(bufferFrame, now);
         // Preserve timing on the buffer frame via telemetry last-select path;
         // renderer reads networkComplete from the last selected stamp.
         localClockPacedFrameStat++;
@@ -317,7 +324,15 @@ AVFrame* AVFrameQueue::pop(bool* consumed) {
         frameCredit         = 0.0;
         playoutResyncStat++;
         dueFrames           = 1;
-    } else if (arrivalRateSamples == 0 ||
+    }
+#ifdef __SWITCH2__
+    else if (transferOwnership) {
+        // Native Vulkan/VRR presents on arrivals. A second local-clock gate
+        // would delay an already-ready frame until another decoder wakeup.
+        dueFrames = 1;
+    }
+#endif
+    else if (arrivalRateSamples == 0 ||
                adaptiveFrameInterval <= std::chrono::nanoseconds::zero() ||
                averageDrawInterval   <= std::chrono::nanoseconds::zero()) {
         dueFrames = queue.size() > targetBufferedFrames ? 1 : 0;
@@ -380,6 +395,8 @@ AVFrame* AVFrameQueue::pop(bool* consumed) {
         *consumed = true;
     }
     localClockPacedFrameStat++;
+    countPresentedLocked(bufferFrame, now);
+
     return bufferFrame;
 }
 
@@ -493,6 +510,15 @@ void AVFrameQueue::updatePresentCostMs(double renderP95Ms, double gpuSubmitP95Ms
 
 void AVFrameQueue::cleanup() {
     std::lock_guard<std::mutex> lock(m_mutex);
+
+    arrivals = {};
+    nextArrival = 0;
+    counterStart = {};
+    counterPresented = 0;
+    counterSkippedBase = 0;
+    counterLatency = std::chrono::nanoseconds::zero();
+    counterLatencySamples = 0;
+    lastFrameCounter = {};
 
     fakeFrameUsedStat        = 0;
     framesDroppedStat        = 0;
@@ -654,6 +680,58 @@ void AVFrameQueue::trimToPlayoutWindowLocked() {
         recycleFrame(freeQueue, dropped);
         framesDroppedStat++;
         pacingSkipStat++;
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Per-second frame counter
+// ---------------------------------------------------------------------------
+
+void AVFrameQueue::recordArrival(int64_t pts, std::chrono::steady_clock::time_point arrival) {
+    std::lock_guard<std::mutex> lock(m_mutex);
+    arrivals[nextArrival] = {pts, arrival};
+    nextArrival = (nextArrival + 1) % arrivals.size();
+}
+
+FrameCounter AVFrameQueue::frameCounter() const {
+    std::lock_guard<std::mutex> lock(m_mutex);
+    return lastFrameCounter;
+}
+
+void AVFrameQueue::updateFrameCounterLocked(std::chrono::steady_clock::time_point now) {
+    if (counterStart == std::chrono::steady_clock::time_point{}) {
+        counterStart = now;
+        counterSkippedBase = framesDroppedStat;
+        return;
+    }
+    if (now - counterStart < std::chrono::seconds(1)) {
+        return;
+    }
+
+    lastFrameCounter.second++;
+    lastFrameCounter.presented = counterPresented;
+    lastFrameCounter.skipped = framesDroppedStat - counterSkippedBase;
+    if (counterLatencySamples > 0) {
+        lastFrameCounter.latencyMs =
+            std::chrono::duration<double, std::milli>(counterLatency).count() / counterLatencySamples;
+    }
+
+    counterStart = now;
+    counterPresented = 0;
+    counterSkippedBase = framesDroppedStat;
+    counterLatency = std::chrono::nanoseconds::zero();
+    counterLatencySamples = 0;
+}
+
+void AVFrameQueue::countPresentedLocked(const AVFrame* frame, std::chrono::steady_clock::time_point now) {
+    counterPresented++;
+    for (auto& arrival : arrivals) {
+        if (arrival.pts == frame->pts && arrival.time != std::chrono::steady_clock::time_point{}) {
+            counterLatency += now - arrival.time;
+            counterLatencySamples++;
+            arrival = {};
+            break;
+        }
     }
 }
 

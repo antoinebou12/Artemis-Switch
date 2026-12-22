@@ -93,12 +93,16 @@ jobs:
           zipfile="$RUNNER_TEMP/artemis-release/Artemis-Switch-0.0.0-ci-source.zip"
           test -s "$tarball"
           test -s "$zipfile"
-          tar -tzf "$tarball" | grep -q 'Artemis-Switch-0.0.0-ci/README.md$'
-          tar -tzf "$tarball" | grep -q 'Artemis-Switch-0.0.0-ci/SOURCE_INFO.txt$'
-          tar -tzf "$tarball" | grep -q 'Artemis-Switch-0.0.0-ci/extern/wg-nx/include/wireguard.h$'
-          tar -tzf "$tarball" | grep -q 'Artemis-Switch-0.0.0-ci/extern/netbird-switch/include/netbird.h$'
-          unzip -l "$zipfile" | grep -q 'Artemis-Switch-0.0.0-ci/README.md'
-          unzip -l "$zipfile" | grep -q 'Artemis-Switch-0.0.0-ci/SOURCE_INFO.txt'
+          # List each archive once: grep -q closes a pipe at the first match, and
+          # pipefail then reports the interrupted tar or unzip as a failure.
+          tar -tzf "$tarball" > "$RUNNER_TEMP/tarball-files.txt"
+          unzip -l "$zipfile" > "$RUNNER_TEMP/zip-files.txt"
+          grep -q 'Artemis-Switch-0.0.0-ci/README.md$' "$RUNNER_TEMP/tarball-files.txt"
+          grep -q 'Artemis-Switch-0.0.0-ci/SOURCE_INFO.txt$' "$RUNNER_TEMP/tarball-files.txt"
+          grep -q 'Artemis-Switch-0.0.0-ci/extern/wg-nx/include/wireguard.h$' "$RUNNER_TEMP/tarball-files.txt"
+          grep -q 'Artemis-Switch-0.0.0-ci/extern/netbird-switch/include/netbird.h$' "$RUNNER_TEMP/tarball-files.txt"
+          grep -q 'Artemis-Switch-0.0.0-ci/README.md' "$RUNNER_TEMP/zip-files.txt"
+          grep -q 'Artemis-Switch-0.0.0-ci/SOURCE_INFO.txt' "$RUNNER_TEMP/zip-files.txt"
 
   sanitizer-integration:
     name: ASan + UBSan integration

@@ -1,0 +1,20 @@
+diff --git a/library/include/borealis/platforms/switch/switch_input.hpp b/library/include/borealis/platforms/switch/switch_input.hpp
+index f99ee4b..7197e86 100644
+--- a/library/include/borealis/platforms/switch/switch_input.hpp
++++ b/library/include/borealis/platforms/switch/switch_input.hpp
+@@ -49,6 +49,15 @@ class SwitchInputManager : public InputManager
+ 
+     unsigned getControllersConnectedMask() override;
+ 
++    // Npad behind a player slot, for per-controller HID queries such as battery.
++    bool getPlayerNpadId(int controller, HidNpadIdType* id) const
++    {
++        if (controller < 0 || controller >= GAMEPADS_MAX || players[controller] == NO_SOURCE)
++            return false;
++        *id = players[controller] == HANDHELD_SOURCE ? HidNpadIdType_Handheld : (HidNpadIdType)players[controller];
++        return true;
++    }
++
+     void updateUnifiedControllerState(ControllerState* state) override;
+ 
+     void updateControllerState(ControllerState* state, int controller) override;

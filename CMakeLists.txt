@@ -5,11 +5,10 @@ set(ARTEMIS_BOREALIS_SOURCE ${EXTERN_PATH}/borealis)
 set(ARTEMIS_BOREALIS_PATCHED ${CMAKE_BINARY_DIR}/extern/borealis-patched)
 set(ARTEMIS_BOREALIS_PATCHES
     ${CMAKE_CURRENT_SOURCE_DIR}/patches/borealis-handheld-motion-source.patch
-    ${CMAKE_CURRENT_SOURCE_DIR}/patches/borealis-handheld-motion-freshness.patch
     ${CMAKE_CURRENT_SOURCE_DIR}/patches/borealis-split-swap-ab-xy.patch
-    ${CMAKE_CURRENT_SOURCE_DIR}/patches/borealis-clear-vibration-zero.patch
     ${CMAKE_CURRENT_SOURCE_DIR}/patches/borealis-docked-native-1080.patch
-    ${CMAKE_CURRENT_SOURCE_DIR}/patches/borealis-bsd-session-pool.patch)
+    ${CMAKE_CURRENT_SOURCE_DIR}/patches/borealis-bsd-session-pool.patch
+    ${CMAKE_CURRENT_SOURCE_DIR}/patches/borealis-player-npad-id.patch)
 
 # The source submodule stays pinned and clean. Apply Artemis Borealis patches to
 # a build-directory copy, just like the common-C protocol patch.
@@ -87,9 +86,12 @@ endif ()
 include(${EXTERN_PATH}/cmake/toolchain.cmake)
 
 # Renderers
-if (PLATFORM_APPLE)
+if (PLATFORM_SWITCH2)
+    set(USE_VULKAN_RENDERER ON)
+    set(USE_GL_RENDERER OFF)
+elseif (PLATFORM_APPLE)
     set(USE_METAL_RENDERER ON)
-elseif (PLATFORM_SWITCH)
+elseif (PLATFORM_SWITCH AND NOT PLATFORM_SWITCH2)
     set(USE_DEKO3D_RENDERER ON)
 elseif (WIN32 AND USE_D3D11)
     set(USE_D3D11_RENDERER ON)
@@ -571,6 +573,8 @@ elseif (USE_D3D11_RENDERER)
     list(APPEND MAIN_SRC app/src/streaming/video/D3D11/D3D11VideoRenderer.cpp)
 elseif (USE_DEKO3D_RENDERER)
     list(APPEND MAIN_SRC app/src/streaming/video/deko3d/DKVideoRenderer.cpp)
+elseif (USE_VULKAN_RENDERER)
+    list(APPEND MAIN_SRC app/src/streaming/video/Vulkan/VulkanVideoRenderer.cpp)
 elseif (USE_GL_RENDERER)
     list(APPEND MAIN_SRC app/src/streaming/video/OpenGL/GLVideoRenderer.cpp)
 endif ()
@@ -632,6 +636,16 @@ if (ENABLE_TAILSCALE)
             wgx_destroy)
         target_link_options(${PROJECT_NAME} PRIVATE
             "LINKER:--undefined=${_wgx_symbol}")
+    endforeach ()
+endif ()
+if (PLATFORM_SWITCH2)
+    target_compile_definitions(${PROJECT_NAME} PRIVATE USE_VULKAN_RENDERER VK_USE_PLATFORM_VI_NN)
+    target_include_directories(${PROJECT_NAME} PRIVATE app/src/streaming/video/Vulkan ${CMAKE_CURRENT_SOURCE_DIR}/build/switch2-generated)
+    target_link_options(${PROJECT_NAME} PRIVATE "-Wl,-Map,${CMAKE_CURRENT_BINARY_DIR}/Moonlight.map")
+    foreach (symbol viddecInitialize gsvRegisterFrame gsvGpuRegisterMemory gsvCreateNativeMemory
+                    viddecImagePoolCreate viddecImagePoolClose viddecOpenDecoder
+                    viddecDecoderInitialize viddecDecoderRegisterImage viddecDecoderStart)
+        target_link_options(${PROJECT_NAME} PRIVATE "-Wl,--wrap=${symbol}")
     endforeach ()
 endif ()
 if (USE_SDL3)
@@ -754,14 +768,22 @@ elseif (PLATFORM_SWITCH)
     if (USE_DEKO3D)
         gen_dksh("${PROJECT_RESOURCES}/shaders")
     endif ()
-    add_custom_target(${PROJECT_NAME}.nro DEPENDS ${PROJECT_NAME}
+    set(MOONLIGHT_NRO_NAME "${PROJECT_NAME}")
+    if (PLATFORM_SWITCH2)
+        set(MOONLIGHT_NRO_NAME "Moonlight-Switch")
+    endif ()
+    add_custom_target(${MOONLIGHT_NRO_NAME}.nro DEPENDS ${PROJECT_NAME}
         COMMAND ${NX_NACPTOOL_EXE} --create "${PROJECT_DISPLAY_NAME}" "${PROJECT_AUTHOR}" "${VERSION_MAJOR}.${VERSION_MINOR}.${VERSION_ALTER}" ${PROJECT_NAME}.nacp --titleid=${PROJECT_TITLEID}
         COMMAND ${CMAKE_COMMAND} -E remove_directory ${CMAKE_BINARY_DIR}/resources
         COMMAND ${CMAKE_COMMAND} -E copy_directory ${PROJECT_RESOURCES} ${CMAKE_BINARY_DIR}/resources
         COMMAND ${CMAKE_COMMAND} -E remove_directory ${CMAKE_BINARY_DIR}/resources/font
-        COMMAND ${NX_ELF2NRO_EXE} ${PROJECT_NAME}.elf ${PROJECT_NAME}.nro --icon=${PROJECT_ICON} --nacp=${PROJECT_NAME}.nacp --romfsdir=${CMAKE_BINARY_DIR}/resources
+        COMMAND ${NX_ELF2NRO_EXE} ${PROJECT_NAME}.elf ${MOONLIGHT_NRO_NAME}.nro --icon=${PROJECT_ICON} --nacp=${PROJECT_NAME}.nacp --romfsdir=${CMAKE_BINARY_DIR}/resources
     )
-    list(APPEND APP_PLATFORM_LIB dav1d z)
+    if (PLATFORM_SWITCH2)
+        list(APPEND APP_PLATFORM_LIB ZLIB::ZLIB)
+    else ()
+        list(APPEND APP_PLATFORM_LIB dav1d z)
+    endif ()
 elseif (PLATFORM_ANDROID)
     list(APPEND APP_PLATFORM_LIB android)
     target_link_libraries(${PROJECT_NAME} PRIVATE
@@ -867,7 +889,7 @@ target_compile_options(${PROJECT_NAME} PRIVATE
         $<$<COMPILE_LANGUAGE:C,CXX,OBJC,OBJCXX>:-fdata-sections>
         ${APP_PLATFORM_OPTION})
 
-if(PLATFORM_SWITCH)
+if(PLATFORM_SWITCH AND NOT PLATFORM_SWITCH2)
     target_include_directories(${PROJECT_NAME} PRIVATE
             ${CMAKE_CURRENT_SOURCE_DIR}/lib/switch/include
     )
@@ -902,14 +924,20 @@ if (MOONLIGHT_APPLE_MOBILE_USE_MULTI_SDK)
     list(APPEND MOONLIGHT_APP_MISC_LIBS jansson expat zstd opus png16 z)
 else ()
         find_package(CURL REQUIRED)
-    find_package(Jansson REQUIRED)
-    find_package(EXPAT REQUIRED)
-    find_package(PNG REQUIRED)
+    if (PLATFORM_SWITCH2)
+        find_package(Jansson MODULE REQUIRED)
+        find_package(EXPAT MODULE REQUIRED)
+        find_package(PNG MODULE REQUIRED)
+    else ()
+        find_package(Jansson REQUIRED)
+        find_package(EXPAT REQUIRED)
+        find_package(PNG REQUIRED)
+    endif ()
 
     find_library(OPUS_LIBRARY opus)
     message("opus: ${OPUS_LIBRARY}")
 
-    if(PLATFORM_SWITCH)
+    if(PLATFORM_SWITCH AND NOT PLATFORM_SWITCH2)
         list(APPEND MOONLIGHT_APP_FFMPEG_LIBS
             ${CMAKE_CURRENT_SOURCE_DIR}/lib/switch/libavcodec.a
             ${CMAKE_CURRENT_SOURCE_DIR}/lib/switch/libavformat.a
@@ -1017,7 +1045,7 @@ else ()
 endif ()
 
 # Recompiled CURL with Mbedtls support for Switch
-if(PLATFORM_SWITCH)
+if(PLATFORM_SWITCH AND NOT PLATFORM_SWITCH2)
     target_link_libraries(${PROJECT_NAME} PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/lib/switch/libcurl.a)
 elseif (MOONLIGHT_APPLE_MOBILE_USE_MULTI_SDK)
     target_link_libraries(${PROJECT_NAME} PRIVATE curl)

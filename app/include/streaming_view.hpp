@@ -12,10 +12,16 @@
 #include "loading_overlay.hpp"
 #include <Settings.hpp>
 #include <borealis.hpp>
+#include <chrono>
 #include <optional>
 #include "GameStreamClient.hpp"
 #include "MoonlightSession.hpp"
 #include "two_finger_scroll_recognizer.hpp"
+#ifdef __SWITCH2__
+#include <memory>
+
+class Switch2Clocks;
+#endif
 
 namespace artemis::apollo {
 struct ApolloHostOptions;
@@ -37,8 +43,6 @@ class StreamingView : public brls::Box {
     void applyVirtualDisplay(
         const artemis::apollo::ApolloHostOptions& options);
 
-    bool draw_stats = false;
-
     Host getHost() { return host; }
 
     AppInfo getApp() { return app; }
@@ -54,6 +58,8 @@ class StreamingView : public brls::Box {
     bool terminated = false;
     bool teardownStarted = false;
     bool appliedProfileToRuntime = false;
+    bool disconnectComboHeld = false;
+    bool terminationReported = false;
     bool tempInputLock = false;
     bool pendingSuspendTerminate = false;
     bool pendingTeardownTerminateApp = false;
@@ -64,12 +70,31 @@ class StreamingView : public brls::Box {
     size_t bottombarDelayTask = -1;
     bool m_use_hdr = false;
     TwoFingerScrollGestureRecognizer* scrollTouchRecognizer = nullptr;
+    bool windowFocused = true;
 
     void onWindowFocusChanged(bool focused);
+    void reportTermination();
+    void failStream(const std::string& message);
+
+    std::string buildStatsText();
+    std::string buildCompactStatsText();
+    std::string buildFrameCounterText();
+    uint64_t frameCounterSecond = 0;
+    uint32_t frameCounterLostBase = 0;
+    uint32_t frameCounterLost = 0;
+#ifdef __SWITCH2__
+    std::unique_ptr<Switch2Clocks> clocks;
+    void updateClocks();
+#endif
+    std::string statsText;
+    std::chrono::steady_clock::time_point statsTextTime{};
+    float statsBounds[4] = {0, 0, 0, 0};
+
     void clearControllerRumble();
     void handleInput();
     void handleOverlayCombo();
     void handleMouseInputCombo();
+    void handleDisconnectCombo();
     void addKeyboard();
     void removeKeyboard();
     void restoreGlobalSettingsIfNeeded();

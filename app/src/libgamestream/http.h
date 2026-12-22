@@ -21,11 +21,14 @@
 
 #include "CancellationToken.hpp"
 #include "Data.hpp"
+#include <string>
 
 enum HTTPRequestTimeout : long {
     HTTPRequestTimeoutLow = 1,
     HTTPRequestTimeoutMedium = 5,
-    HTTPRequestTimeoutLong = 120
+    HTTPRequestTimeoutLong = 120,
+    // Sunshine expires a pairing session after 5 minutes without a PIN
+    HTTPRequestTimeoutPairing = 300
 };
 
 enum class HTTPMethod { Get, Post };
@@ -40,6 +43,8 @@ struct HTTPRequestOptions {
     long connectTimeoutMs = 0;
     long totalTimeoutMs = 0;
     CancellationToken cancellation;
+    // SHA-256 pin of the paired host's public key; empty means unpaired
+    std::string pinnedKey;
 };
 
 struct HTTPResponseInfo {
@@ -50,4 +55,5 @@ struct HTTPResponseInfo {
 int http_init(const std::string& key_directory);
 int http_request(const std::string& url, Data* data, HTTPRequestTimeout timeout);
 int http_request(const std::string& url, Data* data, HTTPRequestTimeout timeout,
-                 const HTTPRequestOptions& options, HTTPResponseInfo* response);
+                 const HTTPRequestOptions& options,
+                 HTTPResponseInfo* response = nullptr);

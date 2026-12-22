@@ -1,33 +1,51 @@
+Artemis: report where handheld motion samples come from (-1 handheld, -2 stale
+or placeholder) so console motion can stand in for rails without sensors.
+diff --git a/library/include/borealis/platforms/switch/switch_input.hpp b/library/include/borealis/platforms/switch/switch_input.hpp
+index 0b45263..f99ee4b 100644
+--- a/library/include/borealis/platforms/switch/switch_input.hpp
++++ b/library/include/borealis/platforms/switch/switch_input.hpp
+@@ -174,6 +174,7 @@ class SwitchInputManager : public InputManager
+     };
+     // Six-axis sensors per source, indexed like the players' sources.
+     std::array<Motion, GAMEPADS_MAX + 1> motions = { };
++    uint64_t lastHandheldMotionSample = 0;
+ 
+     std::vector<bool> m_hid_keyboard_state;
+     std::unordered_map<int, BrlsKeyboardScancode> m_hid_brls_map;
 diff --git a/library/lib/platforms/switch/switch_input.cpp b/library/lib/platforms/switch/switch_input.cpp
-index 195b4c35..f4518c8f 100644
+index 74a292d..b61cf07 100644
 --- a/library/lib/platforms/switch/switch_input.cpp
 +++ b/library/lib/platforms/switch/switch_input.cpp
-@@ -462,6 +462,10 @@ void SwitchInputManager::handleControllerSensors()
- {
-     HidSixAxisSensorState sixaxis = { 0 };
- 
-+    // A negative callback index is an Artemis-local source marker. It lets
-+    // the client distinguish the documented handheld Npad sensor from a
-+    // player-one controller without changing Borealis' public event ABI.
-+    const int motionSourceIndex = padStateHandheld.active_handheld ? -1 : 0;
-     uint64_t style_set = padGetStyleSet(&padsState[0]);
-     if (padStateHandheld.active_handheld)
-         hidGetSixAxisSensorStates(this->m_six_axis_sensor_handle[0], &sixaxis, 1);
-@@ -478,7 +482,7 @@ void SwitchInputManager::handleControllerSensors()
-     }
- 
-     auto accelState = SensorEvent{
--        0,
-+        motionSourceIndex,
-         SensorEventType::ACCEL,
-         { -sixaxis.acceleration.x,
-           -sixaxis.acceleration.z,
-@@ -487,7 +491,7 @@ void SwitchInputManager::handleControllerSensors()
-         0
-     };
-     auto gyroState = SensorEvent{
--        0,
-+        motionSourceIndex,
-         SensorEventType::GYRO,
-         { static_cast<float>(sixaxis.angular_velocity.x * 2.0f * M_PI),
-           static_cast<float>(sixaxis.angular_velocity.z * 2.0f * M_PI),
+@@ -656,14 +656,30 @@ void SwitchInputManager::handleControllerSensors()
+         const auto gyro = switchMotionAxes(sixaxis.angular_velocity, side);
+         // HID reports acceleration in G, SensorEvent carries m/s² as SDL does.
+         const float gravity = 9.80665f;
++        // A negative callback index is an Artemis-local source marker. It lets
++        // the client distinguish the documented handheld Npad sensor from a
++        // player's own controller without changing Borealis' public event ABI.
++        int motionSourceIndex = source == HANDHELD_SOURCE ? -1 : player;
++        if (motionSourceIndex < 0)
++        {
++            const auto& a = sixaxis.acceleration;
++            const auto& g = sixaxis.angular_velocity;
++            // Rails without sensors can advance a static -1g placeholder.
++            const bool placeholder = a.x == 0 && a.y == 0 && (a.z == 0 || a.z == -1)
++                && g.x == 0 && g.y == 0 && g.z == 0;
++            if (!(sixaxis.attributes & HidSixAxisSensorAttribute_IsConnected)
++                || sixaxis.sampling_number == lastHandheldMotionSample || placeholder)
++                motionSourceIndex = -2;
++            lastHandheldMotionSample = sixaxis.sampling_number;
++        }
+         auto accelState     = SensorEvent{
+-            player,
++            motionSourceIndex,
+             SensorEventType::ACCEL,
+             { -accel.x * gravity, -accel.y * gravity, -accel.z * gravity },
+             0
+         };
+         auto gyroState = SensorEvent{
+-            player,
++            motionSourceIndex,
+             SensorEventType::GYRO,
+             { static_cast<float>(gyro.x * 2.0f * M_PI),
+               static_cast<float>(gyro.y * 2.0f * M_PI),

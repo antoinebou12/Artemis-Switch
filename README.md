@@ -168,7 +168,7 @@ Named stream profiles store a full settings-style snapshot (video, presentation,
 | **Bitrate** | Exact kbps for the next stream connection |
 | **Codec** | H.264 · H.265 · AV1 (where supported) |
 | **Presentation** | Fit / Fill / Stretch, upscaling, RCAS, dithering |
-| **Input** | Pointer mode, mouse/keyboard options, deadzones, rumble, mapping layout |
+| **Input** | Pointer mode, mouse/keyboard options, deadzones, rumble, mapping layout, reported controller type |
 
 ### Cleaner controls
 
@@ -273,6 +273,7 @@ playback.
 - Apollo virtual-display, server-command, and clipboard operations are capability-gated.
 - Punktfunk's native QUIC protocol and authenticated administration APIs are outside Artemis Switch's scope; enable its GameStream plane before connecting.
 - Benchmark scoring still needs tuning from real Switch measurements.
+- The native Switch 2 target comes from upstream Moonlight-Switch and has not been tested with Artemis features. Release builds stay Switch 1 only; see [`docs/SWITCH2.md`](docs/SWITCH2.md).
 
 See [`docs/ARTEMIS_SWITCH_INTEGRATION_PLAN.md`](docs/ARTEMIS_SWITCH_INTEGRATION_PLAN.md) for release acceptance criteria.
 
@@ -602,6 +603,7 @@ Artemis Switch is a fork of [Moonlight-Switch](https://github.com/XITRIX/Moonlig
 ### Special thanks
 
 - **XITRIX** — Moonlight-Switch author and original codebase
+- **[Azkali](https://gitlab.com/Azkali)** and [Moonlight-NX2](https://gitlab.com/Azkali/moonlight-nx2) — help with the upstream Switch 2 implementation
 - **ClassicOldSong** — Apollo host and Artemis (Moonlight Noir) client
 - **Nonary** — Vibeshine and Vibepollo hosts (display automation, virtual display, and HDR features)
 - **Punktfunk contributors** — GameStream compatibility, host-managed virtual displays, and public host documentation

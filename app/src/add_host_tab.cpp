@@ -24,16 +24,47 @@ artemis::remote::ProbeCache& peerProbeCache() {
 }
 } // namespace
 #endif
+#include "CryptoManager.hpp"
 #include "DiscoverManager.hpp"
 #include "NetBirdManager.hpp"
 #include "helper.hpp"
+#include "http.h"
 #include "main_tabs_view.hpp"
 #include "features/host/HostAddressParse.hpp"
+
+#include <algorithm>
+#include <cstring>
 
 #if defined(PLATFORM_IOS) || defined(PLATFORM_TVOS) || defined(PLATFORM_VISIONOS)
 extern void darwin_mdns_start(ServerCallback<std::vector<Host>>& callback);
 extern void darwin_mdns_stop();
 #endif
+
+namespace {
+std::string random_pin() {
+    // Drop the top of the range so that every PIN is equally likely
+    const uint32_t limit = UINT32_MAX - UINT32_MAX % 10000;
+    while (true) {
+        Data bytes = CryptoManager::random_bytes(sizeof(uint32_t));
+        if (bytes.size() != sizeof(uint32_t)) {
+            return "";
+        }
+
+        uint32_t value;
+        memcpy(&value, bytes.bytes(), sizeof(value));
+        if (value < limit) {
+            return fmt::format("{:04}", value % 10000);
+        }
+    }
+}
+
+std::string pin_expires_text(brls::Time deadline) {
+    brls::Time left = std::max<brls::Time>(deadline - brls::getCPUTimeUsec(), 0);
+    int seconds = (int)((left + 999999) / 1000000);
+    return brls::getStr("add_host/pair_expires",
+                        fmt::format("{}:{:02}", seconds / 60, seconds % 60));
+}
+} // namespace
 
 AddHostTab::AddHostTab() {
     // Inflate the tab from the XML file
@@ -516,8 +547,14 @@ void AddHostTab::stopSearchHost() {
 
 namespace {
 // Saves a newly paired host and records the outcome in vpn.log on VPN builds,
-// so a host that fails to reach the list is visible instead of silent.
-void savePairedHost(const Host& host) {
+// so a host that fails to reach the list is visible instead of silent. A host
+// without a certificate would stay unpinned for good, so it is refused.
+bool savePairedHost(const Host& host) {
+    if (host.serverCert.empty()) {
+        brls::Logger::error("Not saving {}: it has no certificate to pin",
+                            host.hostname);
+        return false;
+    }
 #if defined(__SWITCH__) && (defined(ENABLE_NETBIRD) || defined(ENABLE_WIREGUARD) || defined(ENABLE_TAILSCALE))
     const size_t before = Settings::instance().hosts().size();
 #endif
@@ -531,10 +568,11 @@ void savePairedHost(const Host& host) {
     artemis::remote::logHostSaveResult(host.hostname, host.preferred_address(),
                                        host.mac, before, saved.size(), found);
 #endif
+    return true;
 }
 } // namespace
 
-void AddHostTab::connectHost(const Host& host) {
+void AddHostTab::connectHost(const Host& found) {
     // A running peer probe must not hold or replace the route this connect
     // is about to use.
     probeGeneration->fetch_add(1);
@@ -543,74 +581,112 @@ void AddHostTab::connectHost(const Host& host) {
     Dialog* loaderView = createLoadingDialog("add_host/try_connect"_i18n);
     loaderView->open();
 
+    // A saved host keeps its pin when it is added again
+    Host host = found;
+    host.serverCert = Settings::instance().server_cert(found);
+
     GameStreamClient::instance().connect(
         host, [this, loaderView, host](const GSResult<SERVER_DATA>& result) {
             loaderView->close([this, result, host] {
-                if (result.isSuccess()) {
-                    Host pairedHost = host;
-                    pairedHost.hostname = result.value().hostname;
-                    pairedHost.mac = result.value().mac;
-
-                    if (result.value().paired) {
-                        showAlert("add_host/paired_error"_i18n, [pairedHost] {
-                            savePairedHost(pairedHost);
-                            MainTabs::getInstanse()->refillTabs();
-                        });
-
-                        return;
-                    }
-
-                    auto pin = fmt::format("{}{}{}{}", (int)rand() % 10, (int)rand() % 10,
-                            (int)rand() % 10, (int)rand() % 10);
-
-                    const CancellationToken cancellation;
-                    const auto dialogDismissed =
-                        std::make_shared<std::atomic_bool>(false);
-                    brls::Dialog* dialog = createLoadingDialog(
-                        "add_host/pair_prefix"_i18n + pin +
-                            "add_host/pair_postfix"_i18n,
-                        [cancellation, dialogDismissed] {
-                            dialogDismissed->store(true);
-                            (void)cancellation.cancel();
-                        });
-                    dialog->open();
-
-                    ASYNC_RETAIN
-                    GameStreamClient::instance().pair(
-                        pairedHost, pin,
-                        [ASYNC_TOKEN, pairedHost, dialog, cancellation,
-                         dialogDismissed](const GSResult<bool>& result) {
-                            ASYNC_RELEASE
-                            if (cancellation.isCancellationRequested()) {
-                                AddHostTab::startSearching();
-                                return;
-                            }
-                            const auto finish = [result, pairedHost] {
-                                if (result.isSuccess()) {
-                                    savePairedHost(pairedHost);
-                                    MainTabs::getInstanse()->refillTabs();
-                                    AddHostTab::startSearching();
-                                } else {
-                                    showError(result.error(), [] {
-                                        AddHostTab::startSearching();
-                                    });
-                                }
-                            };
-                            // A late Cancel press can dismiss the dialog after
-                            // the worker has already committed completion. The
-                            // result is still valid, but the pointer is not.
-                            if (dialogDismissed->load()) {
-                                finish();
-                            } else {
-                                dialog->dismiss(finish);
-                            }
-                        }, cancellation);
-                } else {
+                if (!result.isSuccess()) {
                     showError(result.error(),
                               [] { AddHostTab::startSearching(); });
+                    return;
                 }
+
+                Host pairedHost = host;
+                pairedHost.hostname = result.value().hostname;
+                pairedHost.mac = result.value().mac;
+
+                if (result.value().paired && !host.serverCert.empty()) {
+                    showAlert("add_host/paired_error"_i18n, [pairedHost] {
+                        savePairedHost(pairedHost);
+                        MainTabs::getInstanse()->refillTabs();
+                    });
+                    return;
+                }
+
+                // A saved host at a new address is only recognised by the MAC
+                // it reports. Connect again with its pin to check that claim.
+                if (result.value().paired &&
+                    !Settings::instance().server_cert(pairedHost).empty()) {
+                    connectHost(pairedHost);
+                    return;
+                }
+
+                // Paired or not, there is no certificate to pin yet
+                pairHost(pairedHost,
+                         [](bool) { AddHostTab::startSearching(); });
             });
         });
+}
+
+void AddHostTab::pairHost(const Host& host,
+                          const std::function<void(bool)>& finished) {
+    auto pin = random_pin();
+    if (pin.empty()) {
+        showError("error/unknown_error"_i18n, [finished] { finished(false); });
+        return;
+    }
+
+    const CancellationToken cancellation;
+    const auto dialogDismissed = std::make_shared<std::atomic_bool>(false);
+    auto countdown = std::make_shared<brls::RepeatingTimer>();
+    brls::Dialog* dialog = createLoadingDialog(
+        "add_host/pair_prefix"_i18n + pin + "add_host/pair_postfix"_i18n,
+        [cancellation, dialogDismissed, countdown] {
+            countdown->stop();
+            dialogDismissed->store(true);
+            (void)cancellation.cancel();
+        });
+
+    auto* label = (brls::Label*)dialog->getView("loading_text");
+    std::string text = label->getFullText();
+    brls::Time deadline = brls::getCPUTimeUsec() +
+                          (brls::Time)HTTPRequestTimeoutPairing * 1000000;
+    label->setText(text + "\n" + pin_expires_text(deadline));
+    countdown->setCallback([label, text, deadline] {
+        label->setText(text + "\n" + pin_expires_text(deadline));
+    });
+    countdown->start(1000);
+    dialog->open();
+
+    GameStreamClient::instance().pair(
+        host, pin,
+        [host, dialog, cancellation, dialogDismissed, countdown,
+         finished](const GSResult<bool>& result) {
+            countdown->stop();
+            if (cancellation.isCancellationRequested()) {
+                finished(false);
+                return;
+            }
+            const auto finish = [result, host, finished] {
+                if (!result.isSuccess()) {
+                    showError(result.error(), [finished] { finished(false); });
+                    return;
+                }
+                // Pin the certificate this host proved it owns while pairing.
+                Host saved = host;
+                saved.serverCert =
+                    GameStreamClient::instance().server_data(saved).serverCert;
+                if (!savePairedHost(saved)) {
+                    showError("error/unknown_error"_i18n,
+                              [finished] { finished(false); });
+                    return;
+                }
+                MainTabs::getInstanse()->refillTabs();
+                finished(true);
+            };
+            // A late Cancel press can dismiss the dialog after the worker has
+            // already committed completion. The result is still valid, but the
+            // pointer is not.
+            if (dialogDismissed->load()) {
+                finish();
+            } else {
+                dialog->dismiss(finish);
+            }
+        },
+        cancellation);
 }
 
 void AddHostTab::pauseSearching() {

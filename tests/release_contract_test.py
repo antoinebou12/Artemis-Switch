@@ -121,6 +121,18 @@ def main():
         "--exclude='build'",
     ]:
         require(package, needle, "package-release-source.sh")
+    # The Android project links back to the repository root. Without -y, zip
+    # follows that link and packs the tree inside itself until the runner dies.
+    require(package, "zip -qry ", "package-release-source.sh")
+
+    # grep -q stops at the first match, which kills the listing command with
+    # SIGPIPE; under pipefail a correct archive then fails the check.
+    for name, text in [("release.yml", release), ("feature-integration-ci.yml", integration)]:
+        for lister in ("tar -tzf", "unzip -l"):
+            for line in text.splitlines():
+                assert not (lister in line and "| grep -q" in line), (
+                    f"{name}: list the archive to a file before grepping it: {line.strip()}"
+                )
 
     check_test_jobs_fetch_submodules()
     check_unit_suite_keeps_asserts_live()

@@ -5,6 +5,10 @@ extend-exclude = [
     "build*",
     "dist",
     "extern",
+    # Kept as upstream Moonlight-Switch ships them, so merges stay clean.
+    "scripts/ci",
+    "scripts/switch2",
+    "scripts/test_*.py",
 ]
 
 [tool.ruff.lint]

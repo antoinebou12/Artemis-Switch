@@ -124,6 +124,7 @@ void InputSettingsStore::reload() {
         m_pointer.naturalScrolling = boolean(pointer, "natural_scrolling", m_pointer.naturalScrolling);
         m_pointer.tapToClick = boolean(pointer, "tap_to_click", m_pointer.tapToClick);
         m_pointer.twoFingerRightClick = boolean(pointer, "two_finger_right_click", m_pointer.twoFingerRightClick);
+        m_pointer.twoFingerScroll = boolean(pointer, "two_finger_scroll", m_pointer.twoFingerScroll);
         m_pointer.sensitivityX = number(pointer, "sensitivity_x", m_pointer.sensitivityX);
         m_pointer.sensitivityY = number(pointer, "sensitivity_y", m_pointer.sensitivityY);
         m_pointer.scrollSensitivity = number(pointer, "scroll_sensitivity", m_pointer.scrollSensitivity);
@@ -184,6 +185,7 @@ bool InputSettingsStore::save() const {
     json_object_set_new(pointer, "natural_scrolling", json_boolean(m_pointer.naturalScrolling));
     json_object_set_new(pointer, "tap_to_click", json_boolean(m_pointer.tapToClick));
     json_object_set_new(pointer, "two_finger_right_click", json_boolean(m_pointer.twoFingerRightClick));
+    json_object_set_new(pointer, "two_finger_scroll", json_boolean(m_pointer.twoFingerScroll));
     json_object_set_new(pointer, "sensitivity_x", json_real(m_pointer.sensitivityX));
     json_object_set_new(pointer, "sensitivity_y", json_real(m_pointer.sensitivityY));
     json_object_set_new(pointer, "scroll_sensitivity", json_real(m_pointer.scrollSensitivity));

@@ -12,7 +12,7 @@
 
 using namespace brls::literals;
 
-#ifdef __SWITCH__
+#if defined(__SWITCH__) && !defined(__SWITCH2__)
 #include <Settings.hpp>
 
 #include "BoxArtManager.hpp"
@@ -78,7 +78,7 @@ void showShortcutsAlert() {
 } // namespace
 #endif
 
-#ifdef __SWITCH__
+#if defined(__SWITCH__) && !defined(__SWITCH2__)
 
 #include <switch.h>
 
@@ -1412,8 +1412,10 @@ std::vector<u8> normalizeForwarderIcon(std::span<const u8> bytes, bool add_moonl
     return {bytes.begin(), bytes.end()};
 }
 
-std::vector<u8> resolveForwarderIcon(const App& app, bool add_moonlight_logo) {
-    auto icon = readFileBytes(BoxArtManager::get_texture_path(app.app_id));
+std::vector<u8> resolveForwarderIcon(const Host& host, const App& app,
+                                     bool add_moonlight_logo) {
+    auto icon =
+        readFileBytes(BoxArtManager::get_texture_path(host, app.app_id));
     if (!icon.empty()) {
         return normalizeForwarderIcon(icon, add_moonlight_logo);
     }
@@ -1441,7 +1443,7 @@ Result installForwarder(const Host& host, const App& app, bool add_moonlight_log
         return MAKERESULT(Module_Libnx, LibnxError_BadInput);
     }
 
-    const auto icon = resolveForwarderIcon(app, add_moonlight_logo);
+    const auto icon = resolveForwarderIcon(host, app, add_moonlight_logo);
     if (icon.empty()) {
         return MAKERESULT(Module_Libnx, LibnxError_NotFound);
     }

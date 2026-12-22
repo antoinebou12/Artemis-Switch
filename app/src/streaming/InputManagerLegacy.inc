@@ -1,6 +1,7 @@
 
 #ifdef __SWITCH__
 #include <switch.h>
+#include <borealis/platforms/switch/switch_input.hpp>
 #endif
 
 #include "InputManager.hpp"
@@ -20,6 +21,18 @@ constexpr float STICK_SCROLL_DEADZONE = 0.2f;
 constexpr float MOONLIGHT_WHEEL_DELTA = 120.0f;
 constexpr auto DESKTOP_SCROLL_GESTURE_TIMEOUT =
     std::chrono::milliseconds(600);
+constexpr uint32_t SUPPORTED_BUTTONS =
+    A_FLAG | B_FLAG | X_FLAG | Y_FLAG | UP_FLAG | DOWN_FLAG | LEFT_FLAG |
+    RIGHT_FLAG | LB_FLAG | RB_FLAG | PLAY_FLAG | BACK_FLAG | LS_CLK_FLAG |
+    RS_CLK_FLAG | SPECIAL_FLAG;
+static_assert(static_cast<int>(ReportedControllerType::AUTOMATIC) == LI_CTYPE_UNKNOWN);
+static_assert(static_cast<int>(ReportedControllerType::XBOX) == LI_CTYPE_XBOX);
+static_assert(static_cast<int>(ReportedControllerType::PLAYSTATION) == LI_CTYPE_PS);
+static_assert(static_cast<int>(ReportedControllerType::NINTENDO) == LI_CTYPE_NINTENDO);
+
+constexpr uint16_t CONTROLLER_CAPABILITIES =
+    LI_CCAP_RUMBLE | LI_CCAP_TRIGGER_RUMBLE | LI_CCAP_ACCEL | LI_CCAP_GYRO |
+    LI_CCAP_BATTERY_STATE;
 
 float applyStickScrollDeadzone(float axis, float configuredDeadzone) {
     float deadzone = std::fmax(STICK_SCROLL_DEADZONE, configuredDeadzone);
@@ -67,6 +80,7 @@ MoonlightInputManager::MoonlightInputManager() {
             if (!inputEnabled) return;
 
             int vkKey = MoonlightInputManager::glfwKeyToVKKey(state.key);
+            if (vkKey == 0) return;
             char modifiers = state.mods;
             LiSendKeyboardEvent(vkKey,
                                 state.pressed ? KEY_ACTION_DOWN : KEY_ACTION_UP,
@@ -111,7 +125,7 @@ void MoonlightInputManager::handleDesktopMouseScroll(brls::Point scroll) {
         desktopScrollAxis = DesktopScrollAxis::Vertical;
         pendingHorizontalScroll = 0;
         pendingHorizontalScrollEvents = 0;
-        sendDesktopMouseScroll({0, scroll.y});
+        sendMouseScroll({0, scroll.y});
         return;
     }
 
@@ -133,38 +147,73 @@ void MoonlightInputManager::handleDesktopMouseScroll(brls::Point scroll) {
         pendingHorizontalScrollEvents = 0;
     }
 
-    sendDesktopMouseScroll({scroll.x, 0});
+    sendMouseScroll({scroll.x, 0});
 }
 
-void MoonlightInputManager::sendDesktopMouseScroll(brls::Point scroll) {
-    desktopScrollRemainder.x += scroll.x * MOONLIGHT_WHEEL_DELTA;
-    desktopScrollRemainder.y += scroll.y * MOONLIGHT_WHEEL_DELTA;
+void MoonlightInputManager::sendMouseScroll(brls::Point scroll)
+{
+    const float sensitivity = Settings::instance().get_mouse_scroll_multiplier();
+    const auto now          = std::chrono::steady_clock::now();
+    if (sensitivity != loggedScrollSensitivity)
+    {
+        brls::Logger::info("MOUSE_SCROLL: sensitivity={:.2f}", sensitivity);
+        loggedScrollSensitivity = sensitivity;
+        scrollLogInput          = { };
+        scrollLogSentX = scrollLogSentY = 0;
+        scrollLogEvents                 = 0;
+        lastScrollLog                   = now;
+    }
+    scrollLogInput.x += scroll.x;
+    scrollLogInput.y += scroll.y;
+    ++scrollLogEvents;
+    if (lastScrollLog.time_since_epoch().count() == 0)
+        lastScrollLog = now;
+    desktopScrollRemainder.x += scroll.x * MOONLIGHT_WHEEL_DELTA * sensitivity;
+    desktopScrollRemainder.y += scroll.y * MOONLIGHT_WHEEL_DELTA * sensitivity;
 
-    const int horizontal = std::clamp(
-        static_cast<int>(std::trunc(desktopScrollRemainder.x)),
-        static_cast<int>(std::numeric_limits<short>::min()),
-        static_cast<int>(std::numeric_limits<short>::max()));
-    const int vertical = std::clamp(
-        static_cast<int>(std::trunc(desktopScrollRemainder.y)),
-        static_cast<int>(std::numeric_limits<short>::min()),
-        static_cast<int>(std::numeric_limits<short>::max()));
+#ifdef __SWITCH2__
+    // Some host applications round every small packet to a whole wheel click.
+    // Accumulate fractional Joy-Con scrolling here so sensitivity controls rate.
+    constexpr int quantum = 120;
+#else
+    constexpr int quantum = 1;
+#endif
+    constexpr float minimum = (std::numeric_limits<short>::min() / quantum) * quantum;
+    constexpr float maximum = (std::numeric_limits<short>::max() / quantum) * quantum;
+    const int horizontal
+        = static_cast<int>(std::clamp(std::trunc(desktopScrollRemainder.x / quantum) * quantum, minimum, maximum));
+    const int vertical
+        = static_cast<int>(std::clamp(std::trunc(desktopScrollRemainder.y / quantum) * quantum, minimum, maximum));
 
-    if (horizontal != 0) {
+    if (horizontal != 0)
+    {
         desktopScrollRemainder.x -= horizontal;
-        const int result =
-            LiSendHighResHScrollEvent(static_cast<short>(horizontal));
+        const int result = LiSendHighResHScrollEvent(static_cast<short>(horizontal));
         if (result < 0)
-            brls::Logger::warning(
-                "Failed to queue horizontal mouse scroll: {}", result);
+            brls::Logger::warning("Failed to queue horizontal mouse scroll: {}", result);
+        else
+            scrollLogSentX += horizontal;
     }
 
-    if (vertical != 0) {
+    if (vertical != 0)
+    {
         desktopScrollRemainder.y -= vertical;
-        const int result =
-            LiSendHighResScrollEvent(static_cast<short>(vertical));
+        const int result = LiSendHighResScrollEvent(static_cast<short>(vertical));
         if (result < 0)
-            brls::Logger::warning(
-                "Failed to queue vertical mouse scroll: {}", result);
+            brls::Logger::warning("Failed to queue vertical mouse scroll: {}", result);
+        else
+            scrollLogSentY += vertical;
+    }
+    if (now - lastScrollLog >= std::chrono::seconds(1))
+    {
+        brls::Logger::info("MOUSE_SCROLL: sensitivity={:.2f} quantum={} events={} wheelX={:.4f} wheelY={:.4f} "
+                           "queuedX={} queuedY={} pendingX={:.4f} pendingY={:.4f}",
+            sensitivity, quantum, scrollLogEvents, scrollLogInput.x, scrollLogInput.y, scrollLogSentX, scrollLogSentY,
+            desktopScrollRemainder.x, desktopScrollRemainder.y);
+        scrollLogInput = { };
+        scrollLogSentX = scrollLogSentY = 0;
+        scrollLogEvents                 = 0;
+        lastScrollLog                   = now;
     }
 }
 
@@ -221,13 +270,17 @@ void MoonlightInputManager::handleRumble(unsigned short controller,
 
     float rumbleMultiplier = Settings::instance().get_rumble_force();
 
-    rumbleCache[controller].lowFreqMotor = lowFreqMotor * rumbleMultiplier;
-    rumbleCache[controller].highFreqMotor = highFreqMotor * rumbleMultiplier;
+    std::lock_guard lock(rumbleMutex);
+    auto& rumble = rumbleCache[controller];
+    rumble.lowFreqMotor = lowFreqMotor * rumbleMultiplier;
+    rumble.highFreqMotor = highFreqMotor * rumbleMultiplier;
+
+    if (!rumbleEnabled)
+        return;
 
     brls::Application::getPlatform()->getInputManager()->sendRumble(
-        controller, 
-        rumbleCache[controller].lowFreqMotor,
-        rumbleCache[controller].highFreqMotor);
+        controller, rumble.lowFreqMotor, rumble.highFreqMotor,
+        rumble.leftTriggerMotor, rumble.rightTriggerMotor);
 }
 
 void MoonlightInputManager::handleRumbleTriggers(uint16_t controllerNumber, 
@@ -242,15 +295,36 @@ void MoonlightInputManager::handleRumbleTriggers(uint16_t controllerNumber,
 
     float rumbleMultiplier = Settings::instance().get_rumble_force();
 
-    rumbleCache[controllerNumber].leftTriggerMotor = leftTriggerMotor * rumbleMultiplier;
-    rumbleCache[controllerNumber].rightTriggerMotor = rightTriggerMotor * rumbleMultiplier;
+    std::lock_guard lock(rumbleMutex);
+    auto& rumble = rumbleCache[controllerNumber];
+    rumble.leftTriggerMotor = leftTriggerMotor * rumbleMultiplier;
+    rumble.rightTriggerMotor = rightTriggerMotor * rumbleMultiplier;
+
+    if (!rumbleEnabled)
+        return;
 
     brls::Application::getPlatform()->getInputManager()->sendRumble(
-        controllerNumber, 
-        rumbleCache[controllerNumber].lowFreqMotor,
-        rumbleCache[controllerNumber].highFreqMotor,
-        rumbleCache[controllerNumber].leftTriggerMotor,
-        rumbleCache[controllerNumber].rightTriggerMotor);
+        controllerNumber, rumble.lowFreqMotor, rumble.highFreqMotor,
+        rumble.leftTriggerMotor, rumble.rightTriggerMotor);
+}
+
+void MoonlightInputManager::setRumbleEnabled(bool enabled) {
+    // Keep the flag, cache, and hardware sends under the same lock so that
+    // a callback cannot send rumble after the pause has stopped the motors.
+    std::lock_guard lock(rumbleMutex);
+    if (rumbleEnabled == enabled)
+        return;
+    rumbleEnabled = enabled;
+    if (enabled)
+        return;
+
+    // The host only sends rumble when it changes, so a motor left running
+    // while the stream is paused would keep going until the game stops it.
+    auto* inputManager = brls::Application::getPlatform()->getInputManager();
+    for (unsigned short i = 0; i < GAMEPADS_MAX; i++) {
+        rumbleCache[i] = {};
+        inputManager->sendRumble(i, 0, 0, 0, 0);
+    }
 }
 
 void MoonlightInputManager::sampleDiagnostics() {
@@ -281,16 +355,11 @@ void MoonlightInputManager::sampleDiagnostics() {
 }
 
 void MoonlightInputManager::stopAllRumble() {
-    const int reportedControllers = brls::Application::getPlatform()
-                                        ->getInputManager()
-                                        ->getControllersConnectedCount();
-    const int controllersCount =
-        artemis::input::clampControllerCount(reportedControllers);
-    for (int i = 0; i < controllersCount; i++) {
-        brls::Application::getPlatform()->getInputManager()->sendRumble(i, 0, 0);
-    }
-    for (auto& cached : rumbleCache) {
-        cached = {};
+    std::lock_guard lock(rumbleMutex);
+    auto* inputManager = brls::Application::getPlatform()->getInputManager();
+    for (unsigned short i = 0; i < GAMEPADS_MAX; i++) {
+        rumbleCache[i] = {};
+        inputManager->sendRumble(i, 0, 0, 0, 0);
     }
 }
 
@@ -300,7 +369,8 @@ void MoonlightInputManager::resetForNewSession() {
 #endif
     // The manager outlives every stream, so anything remembered here is state
     // the new host has never been told about.
-    lastControllerCount = artemis::input::announcedCountForNewSession();
+    resetControllers = true;
+    announcedControllers = 0;
     // The A that launched the app may still be down.
     armHeldButtonGuards();
     for (auto& state : lastGamepadStates) {
@@ -323,6 +393,7 @@ void MoonlightInputManager::resetForNewSession() {
     // Only forget the cached amplitudes here. Whether the motors are actually
     // pulsed at stream start stays governed by
     // ARTEMIS_CLEAR_RUMBLE_ON_STREAM_START in StreamingView.
+    std::lock_guard lock(rumbleMutex);
     for (auto& cached : rumbleCache) {
         cached = {};
     }
@@ -342,31 +413,28 @@ void MoonlightInputManager::dropInput() {
 
     desktopMouseRemainder = {0, 0};
     desktopScrollRemainder = {0, 0};
+    scrollLogInput = {0, 0};
+    scrollLogSentX = scrollLogSentY = 0;
+    scrollLogEvents = 0;
+    loggedScrollSensitivity = -1;
+    lastScrollLog = {};
     pendingHorizontalScroll = 0;
     pendingHorizontalScrollEvents = 0;
     desktopScrollAxis = DesktopScrollAxis::None;
     lastDesktopScrollEvent = {};
+    for (auto& holds : comboHolds)
+        for (auto& hold : holds)
+            hold = {};
 
     bool res = true;
     // Drop gamepad state
-    GamepadState gamepadState;
-    const auto reportedControllers = brls::Application::getPlatform()
-                                         ->getInputManager()
-                                         ->getControllersConnectedCount();
-    const int controllersCount = std::max(
-        artemis::input::clampControllerCount(reportedControllers),
-        lastControllerCount);
-    const short activeMask = static_cast<short>(
-        artemis::input::connectedControllerMask(reportedControllers));
-
-    for (short i = 0; i < controllersCount; i++) {
-        res &= LiSendMultiControllerEvent(
-                   i, activeMask, gamepadState.buttonFlags,
-                   gamepadState.leftTrigger, gamepadState.rightTrigger,
-                   gamepadState.leftStickX, gamepadState.leftStickY,
-                   gamepadState.rightStickX, gamepadState.rightStickY) == 0;
-        // The host now has a neutral state. Mirror that locally so any button
-        // still held when input resumes is sent again on the next frame.
+    for (short i = 0; i < GAMEPADS_MAX; i++) {
+        if (!(announcedControllers & (1 << i)))
+            continue;
+        res &= LiSendMultiControllerEvent(i, announcedControllers, 0, 0, 0, 0,
+                                          0, 0, 0) == 0;
+        // The host now has a neutral state. Mirror that locally so any stick
+        // or trigger still held when input resumes is sent again.
         lastGamepadStates[i] = {};
     }
 
@@ -382,7 +450,8 @@ void MoonlightInputManager::dropInput() {
     // Drop keyboard state
     for (int i = BRLS_KBD_KEY_SPACE; i < BrlsKeyboardScancode::BRLS_KBD_KEY_LAST; i++)  {
         short vkKey = MoonlightInputManager::glfwKeyToVKKey((BrlsKeyboardScancode)i);
-        LiSendKeyboardEvent(vkKey, KEY_ACTION_UP, 0);
+        if (vkKey != 0)
+            LiSendKeyboardEvent(vkKey, KEY_ACTION_UP, 0);
     }
 
     inputDropped = res;
@@ -397,6 +466,8 @@ GamepadState MoonlightInputManager::getControllerState(int controllerNum,
     brls::Application::getPlatform()->getInputManager()->updateControllerState(
         &rawController, controllerNum);
     if (controllerNum >= 0 && controllerNum < GAMEPADS_MAX) {
+        // A button still down from the overlay, like the A that closed it,
+        // reaches the host only after it is let go and pressed again.
         auto& guard = heldButtonGuards[controllerNum];
         if (guard.filter(rawController.buttons, brls::_BUTTON_MAX)) {
             // Triggers are also reported as an axis.
@@ -406,10 +477,17 @@ GamepadState MoonlightInputManager::getControllerState(int controllerNum,
                 rawController.axes[brls::RIGHT_Z] = 0;
         }
     }
+    holdBackLocalCombos(controllerNum, rawController);
+#ifdef __SWITCH__
+    auto* switchInput = static_cast<brls::SwitchInputManager*>(brls::Application::getPlatform()->getInputManager());
+    controller = switchInput->isHalfJoyConMappingActive(controllerNum) ? rawController : mapController(rawController);
+#else
     controller = mapController(rawController);
+#endif
 
     // Use axis or button if axis is not available (equals 0)
-    float lzAxis = controller.axes[LEFT_Z] > 0 ? controller.axes[LEFT_Z] : (controller.buttons[brls::BUTTON_LT] ? 1.f : 0.f);
+    float lzAxis
+        = controller.axes[LEFT_Z] > 0 ? controller.axes[LEFT_Z] : (controller.buttons[brls::BUTTON_LT] ? 1.f : 0.f);
     float rzAxis = controller.axes[RIGHT_Z] > 0 ? controller.axes[RIGHT_Z] : (controller.buttons[brls::BUTTON_RT] ? 1.f : 0.f);
 
     // Truncate dead zones
@@ -463,6 +541,13 @@ GamepadState MoonlightInputManager::getControllerState(int controllerNum,
         ? (gamepadState.buttonFlags |= LIMELIGHT_KEY)                          \
         : (gamepadState.buttonFlags &= ~LIMELIGHT_KEY);
 
+    // A real D-pad can't press opposite directions together, so don't send
+    // them to the host.
+    if (controller.buttons[brls::BUTTON_UP] && controller.buttons[brls::BUTTON_DOWN])
+        controller.buttons[brls::BUTTON_UP] = controller.buttons[brls::BUTTON_DOWN] = false;
+    if (controller.buttons[brls::BUTTON_LEFT] && controller.buttons[brls::BUTTON_RIGHT])
+        controller.buttons[brls::BUTTON_LEFT] = controller.buttons[brls::BUTTON_RIGHT] = false;
+
     SET_GAME_PAD_STATE(UP_FLAG, brls::BUTTON_UP);
     SET_GAME_PAD_STATE(DOWN_FLAG, brls::BUTTON_DOWN);
     SET_GAME_PAD_STATE(LEFT_FLAG, brls::BUTTON_LEFT);
@@ -511,12 +596,13 @@ void MoonlightInputManager::handleControllerBattery(int slot, uint64_t nowMs) {
 
     artemis::input::BatteryReading reading;
 #ifdef __SWITCH__
-    // Slot 0 is the handheld/primary pad; the rest map onto Player 2..N.
-    const HidNpadIdType npadId = slot == 0
-        ? (appletGetOperationMode() == AppletOperationMode_Handheld
-               ? HidNpadIdType_Handheld
-               : HidNpadIdType_No1)
-        : static_cast<HidNpadIdType>(HidNpadIdType_No1 + slot);
+    // Borealis assigns pads to players as they connect, so ask it which Npad
+    // is behind this slot.
+    HidNpadIdType npadId;
+    auto* switchInput = static_cast<brls::SwitchInputManager*>(
+        brls::Application::getPlatform()->getInputManager());
+    if (!switchInput->getPlayerNpadId(slot, &npadId))
+        return;
 
     HidPowerInfo info = {};
     hidGetNpadPowerInfoSingle(npadId, &info);
@@ -547,54 +633,125 @@ void MoonlightInputManager::handleControllerBattery(int slot, uint64_t nowMs) {
         slot, reading.state, reading.percentage);
 }
 
+void MoonlightInputManager::forgetBattery(int slot) {
+    lastBatteryReadings[slot] = {};
+    lastBatterySendMs[slot] = 0;
+}
+
+uint32_t ComboHold::update(uint32_t buttons, uint32_t combo,
+                           std::chrono::steady_clock::time_point now) {
+    constexpr auto window = std::chrono::milliseconds(60);
+    const uint32_t held = buttons & combo;
+    const uint32_t others = buttons & ~combo;
+
+    if (held == combo) {
+        *this = {};
+        suppressed = combo;
+        return others;
+    }
+
+    // A tap shorter than the window still reaches the host, as a press now
+    // and a release on the next frame.
+    const uint32_t tapped = waiting & ~held;
+    forwarded &= held;
+    suppressed &= held;
+    const uint32_t fresh = held & ~forwarded & ~suppressed & ~waiting;
+    if (fresh)
+        since = now;
+    waiting = (waiting & held) | fresh;
+    if (waiting && now - since >= window) {
+        forwarded |= waiting;
+        waiting = 0;
+    }
+    return others | forwarded | tapped;
+}
+
+void MoonlightInputManager::holdBackLocalCombos(
+    int controllerNum, brls::ControllerState& controller) {
+    if (controllerNum < 0 || controllerNum >= GAMEPADS_MAX)
+        return;
+
+    const KeyComboOptions combos[] = {
+        Settings::instance().overlay_options(),
+        Settings::instance().mouse_input_options(),
+        Settings::instance().disconnect_options(),
+    };
+
+    uint32_t buttons = 0;
+    for (int i = 0; i < brls::_BUTTON_MAX; i++)
+        buttons |= controller.buttons[i] ? 1U << i : 0;
+
+    const auto now = std::chrono::steady_clock::now();
+    uint32_t forwarded = buttons;
+    for (int i = 0; i < 3; i++) {
+        uint32_t combo = 0;
+        for (auto button : combos[i].buttons)
+            combo |= 1U << button;
+
+        // A single button is the whole combo, so it is left to the host.
+        if ((combo & (combo - 1)) == 0)
+            continue;
+        forwarded &= comboHolds[controllerNum][i].update(buttons, combo, now);
+    }
+
+    for (int i = 0; i < brls::_BUTTON_MAX; i++)
+        controller.buttons[i] = forwarded & (1U << i);
+}
+
 void MoonlightInputManager::handleControllers(bool specialKey) {
-    const int reportedControllers = brls::Application::getPlatform()
-                                        ->getInputManager()
-                                        ->getControllersConnectedCount();
-    const int controllersCount =
-        artemis::input::clampControllerCount(reportedControllers);
-    if (controllersCount != reportedControllers) {
-        brls::Logger::warning(
-            "Clamping controller count from {} to {} while handling input",
-            reportedControllers, controllersCount);
+    const bool newStream = resetControllers.exchange(false);
+    const short connected = connectedControllers();
+    // Player 1 stays on the host, so a game keeps its pad while controllers
+    // are swapped.
+    const short mask = connected | 0x1;
+
+    if (newStream) {
+        // Free any pad an earlier session left on the host, then announce
+        // every player again with its type and capabilities.
+        for (int i = 0; i < GAMEPADS_MAX; i++)
+            LiSendMultiControllerEvent(i, 0, 0, 0, 0, 0, 0, 0, 0);
+        announcedControllers = 0;
+        for (int i = 0; i < GAMEPADS_MAX; i++)
+            forgetBattery(i);
     }
 
-    const short mappedControllersCount = static_cast<short>(
-        artemis::input::connectedControllerMask(controllersCount));
-    const auto topology = artemis::input::controllerTopologyDelta(
-        lastControllerCount, controllersCount);
-    const bool topologyChanged = topology.changed;
+    for (int i = 0; i < GAMEPADS_MAX; i++) {
+        const short bit = 1 << i;
+        const bool present = mask & bit;
+        const bool announced = announcedControllers & bit;
 
-    if (topologyChanged) {
-        GamepadState releasedState;
-        for (int i = topology.releaseFirst; i < topology.releaseEnd; ++i) {
-            LiSendMultiControllerEvent(
-                i, mappedControllersCount, releasedState.buttonFlags,
-                releasedState.leftTrigger, releasedState.rightTrigger,
-                releasedState.leftStickX, releasedState.leftStickY,
-                releasedState.rightStickX, releasedState.rightStickY);
-            lastGamepadStates[i] = {};
-            lastBatteryReadings[i] = {};
-            lastBatterySendMs[i] = 0;
-        }
-
-        for (int i = topology.arriveFirst; i < topology.arriveEnd; ++i) {
-            Logger::debug(
-                "StreamingView: controller #{} connected (mask 0x{:X})", i,
-                mappedControllersCount);
-            LiSendControllerArrivalEvent(
-                i, mappedControllersCount, LI_CTYPE_UNKNOWN, 0,
-                LI_CCAP_RUMBLE | LI_CCAP_ACCEL | LI_CCAP_GYRO |
-                    LI_CCAP_BATTERY_STATE);
-            lastBatteryReadings[i] = {};
-            lastBatterySendMs[i] = 0;
+        if (present && !announced) {
+            if (LiSendControllerArrivalEvent(i, mask,
+                                             static_cast<uint8_t>(Settings::instance().reported_controller_type()),
+                                             SUPPORTED_BUTTONS,
+                                             CONTROLLER_CAPABILITIES) == 0) {
+                announcedControllers |= bit;
+                lastGamepadStates[i] = {};
+                forgetBattery(i);
+                Logger::info("StreamingView: player {} arrived, mask {:#x}", i + 1, mask);
+            }
+        } else if (!present && announced) {
+            // A released state without the pad's bit removes it, so the
+            // host doesn't keep buttons it held.
+            if (LiSendMultiControllerEvent(i, mask, 0, 0, 0, 0, 0, 0, 0) == 0) {
+                announcedControllers &= ~bit;
+                lastGamepadStates[i] = {};
+                forgetBattery(i);
+                Logger::info("StreamingView: player {} removed, mask {:#x}", i + 1, mask);
+            }
         }
     }
 
-    for (int i = 0; i < controllersCount; i++) {
+    for (int i = 0; i < GAMEPADS_MAX; i++) {
+        if (!(announcedControllers & (1 << i)))
+            continue;
+
+        const bool present = connected & (1 << i);
         // Touch/mouse assist belongs to the primary player only. Other local
         // controllers must continue sending independent input.
-        GamepadState gamepadState = getControllerState(i, specialKey && i == 0);
+        GamepadState gamepadState =
+            present ? getControllerState(i, specialKey && i == 0)
+                    : GamepadState{};
         const bool handheld =
 #ifdef __SWITCH__
             i == 0 && appletGetOperationMode() == AppletOperationMode_Handheld;
@@ -602,30 +759,32 @@ void MoonlightInputManager::handleControllers(bool specialKey) {
             false;
 #endif
         artemis::input::ControllerDiagnostics::instance().recordController(
-            i, true, handheld ? "Handheld" : "Controller",
+            i, present, handheld ? "Handheld" : "Controller",
             static_cast<uint16_t>(gamepadState.buttonFlags),
             gamepadState.leftTrigger, gamepadState.rightTrigger,
             gamepadState.leftStickX, gamepadState.leftStickY,
             gamepadState.rightStickX, gamepadState.rightStickY);
 
-        if (topologyChanged || !gamepadState.is_equal(lastGamepadStates[i])) {
+        if (newStream || !gamepadState.is_equal(lastGamepadStates[i])) {
             lastGamepadStates[i] = gamepadState;
 
             if (LiSendMultiControllerEvent(
-                    i, mappedControllersCount, gamepadState.buttonFlags,
+                    i, announcedControllers, gamepadState.buttonFlags,
                     gamepadState.leftTrigger, gamepadState.rightTrigger,
                     gamepadState.leftStickX, gamepadState.leftStickY,
                     gamepadState.rightStickX, gamepadState.rightStickY) != 0)
                 brls::Logger::info("StreamingView: error sending input data");
         }
 
-        handleControllerBattery(i, steadyNowMs());
+        if (present)
+            handleControllerBattery(i, steadyNowMs());
     }
 
-    artemis::input::ControllerDiagnostics::instance().disconnectFrom(
-        controllersCount);
-
-    lastControllerCount = controllersCount;
+    int slots = 0;
+    for (int i = 0; i < GAMEPADS_MAX; i++)
+        if (connected & (1 << i))
+            slots = i + 1;
+    artemis::input::ControllerDiagnostics::instance().disconnectFrom(slots);
 }
 
 void MoonlightInputManager::handleInput(bool ignoreTouch) {
@@ -729,7 +888,7 @@ void MoonlightInputManager::handleInput(bool ignoreTouch) {
         lastScrollSentAt = timeNow;
         brls::Logger::info("Scroll sended: {}", mouseState.scroll_y);
         lastMouseState.scroll_y = mouseState.scroll_y;
-        LiSendScrollEvent(mouseState.scroll_y > 0 ? 1 : -1);
+        sendMouseScroll({0, mouseState.scroll_y > 0 ? 1.0f : -1.0f});
     }
 
     if (trackpadMode) {
@@ -737,10 +896,12 @@ void MoonlightInputManager::handleInput(bool ignoreTouch) {
         if (ignoreTouch) { return; }
 
         if (panStatus.has_value()) {
-            const float legacyMultiplier = Settings::instance().mouse_speed_scale();
-            sendRelativeMouseMove({
-                -panStatus->delta.x * legacyMultiplier * pointer.sensitivityX,
-                -panStatus->delta.y * legacyMultiplier * pointer.sensitivityY});
+            if (artemis::input::panMovesPointer(pointer, states.size())) {
+                const float legacyMultiplier = Settings::instance().mouse_speed_scale();
+                sendRelativeMouseMove({
+                    -panStatus->delta.x * legacyMultiplier * pointer.sensitivityX,
+                    -panStatus->delta.y * legacyMultiplier * pointer.sensitivityY});
+            }
             panStatus.reset();
         }
     } else if (pointer.mode == artemis::input::PointerMode::MultiTouch) {
@@ -837,6 +998,13 @@ void MoonlightInputManager::handleInput(bool ignoreTouch) {
     }
 }
 
+short MoonlightInputManager::connectedControllers() {
+    unsigned mask = brls::Application::getPlatform()
+                        ->getInputManager()
+                        ->getControllersConnectedMask();
+    return mask & ((1U << GAMEPADS_MAX) - 1);
+}
+
 brls::ControllerState
 MoonlightInputManager::mapController(brls::ControllerState controller) {
     brls::ControllerState result{};
@@ -907,6 +1075,9 @@ short MoonlightInputManager::glfwKeyToVKKey(BrlsKeyboardScancode key) {
     if (BRLS_KBD_KEY_F1 <= key && key <= BRLS_KBD_KEY_F12)
         return key - BRLS_KBD_KEY_F1 + 0x70;
 
+    if (BRLS_KBD_KEY_F13 <= key && key <= BRLS_KBD_KEY_F24)
+        return key - BRLS_KBD_KEY_F13 + 0x7C;
+
     if (BRLS_KBD_KEY_KP_0 <= key && key <= BRLS_KBD_KEY_KP_9)
         return key - BRLS_KBD_KEY_KP_0 + 0x60;
 
@@ -971,6 +1142,8 @@ short MoonlightInputManager::glfwKeyToVKKey(BrlsKeyboardScancode key) {
         return 0x6F;
     case BRLS_KBD_KEY_KP_MULTIPLY:
         return 0x6A;
+    case BRLS_KBD_KEY_KP_SUBTRACT:
+        return 0x6D;
     case BRLS_KBD_KEY_KP_ENTER:
         return 0x0D;
     case BRLS_KBD_KEY_NUM_LOCK:
@@ -995,12 +1168,22 @@ short MoonlightInputManager::glfwKeyToVKKey(BrlsKeyboardScancode key) {
         return 0x28;
     case BRLS_KBD_KEY_PRINT_SCREEN:
         return 0x2C;
+    case BRLS_KBD_KEY_PAUSE:
+        return 0x13;
+    case BRLS_KBD_KEY_MENU:
+        return 0x5D;
     case BRLS_KBD_KEY_INSERT:
         return 0x2D;
     case BRLS_KBD_KEY_DELETE:
         return 0x2E;
 
     default:
-        return key;
+        // Space, digits and letters share their codes with the virtual
+        // keys. Anything else has no key on the host, so it isn't sent.
+        if (key == BRLS_KBD_KEY_SPACE ||
+            (BRLS_KBD_KEY_0 <= key && key <= BRLS_KBD_KEY_9) ||
+            (BRLS_KBD_KEY_A <= key && key <= BRLS_KBD_KEY_Z))
+            return key;
+        return 0;
     }
 }

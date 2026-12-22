@@ -4,10 +4,12 @@
 #include "InputManager.hpp"
 #include "Settings.hpp"
 #include "StreamDisconnectPolicy.hpp"
+#include "StreamFailure.hpp"
 #include "StreamProfileStore.hpp"
 #include "borealis.hpp"
 #include "../features/stream/AdvancedStreamOptionsStore.hpp"
 #include "../features/stream/FrameRateOptions.hpp"
+#include "../features/stream/StreamEncryption.hpp"
 #include "../features/stream/VideoCodecFormats.hpp"
 #include <string.h>
 

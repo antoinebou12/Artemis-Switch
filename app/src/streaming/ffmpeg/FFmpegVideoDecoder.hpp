@@ -74,6 +74,9 @@ class FFmpegVideoDecoder : public IFFmpegVideoDecoder {
     std::chrono::steady_clock::time_point m_stats_window_start{};
     bool m_stats_window_started = false;
     uint64_t m_stats_window_bytes = 0;
+    int m_consecutive_decode_errors = 0;
+    bool m_reconnect_requested = false;
+    size_t m_ffmpeg_buffer_capacity = 0;
 
     char* m_ffmpeg_buffer = nullptr;
   #if defined(PLATFORM_ANDROID)

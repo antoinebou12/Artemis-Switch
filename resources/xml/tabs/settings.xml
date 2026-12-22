@@ -57,6 +57,9 @@
             <brls:BooleanCell
                 id="use_hw_decoding"/>
 
+            <brls:SelectorCell
+                id="power_profile"/>
+
             <brls:Header
                 id="header"
                 title="@i18n/settings/video_bitrate"
@@ -104,6 +107,13 @@
                 id="stream_audio_configuration"/>
 
             <brls:BooleanCell
+                id="encrypt_video"/>
+
+            <brls:Header
+                id="encrypt_video_warning"
+                title="@i18n/settings/encrypt_video_warning"/>
+
+            <brls:BooleanCell
                 id="terminate_app_on_disconnect"/>
                 
             <brls:BooleanCell
@@ -126,8 +136,14 @@
             <brls:BooleanCell
                 id="swap_ui_xy"/>
                 
+            <brls:SelectorCell
+                id="reported_controller_type"/>
+
             <brls:DetailCell
                 id="swap_game"/>
+
+            <brls:DetailCell
+                id="halfcon_mapping"/>
 
             <brls:Header
                     title="@i18n/settings/deadzone/title"
@@ -199,6 +215,16 @@
                 id="mouse_input_buttons"/>
 
             <brls:Header
+                title="@i18n/settings/disconnect"
+                paddingTop="60"/>
+
+            <brls:SelectorCell
+                id="disconnect_time"/>
+
+            <brls:DetailCell
+                id="disconnect_buttons"/>
+
+            <brls:Header
                 title="@i18n/settings/keyboard"
                 paddingTop="60"/>
 
@@ -225,6 +251,9 @@
                 id="swap_mouse_scroll"/>
 
             <brls:BooleanCell
+                id="two_finger_scroll"/>
+
+            <brls:BooleanCell
                 id="swap_mouse_sticks"/>
         
             <brls:Header
@@ -235,6 +264,18 @@
                 
             <brls:Slider
                 id="mouse_speed_slider"
+                width="auto"
+                height="84"
+                grow="1"/>
+
+            <brls:Header
+                id="mouse_scroll_header"
+                title="@i18n/settings/mouse_scroll_sensitivity"
+                subtitle="x1.00"
+                paddingTop="60"/>
+
+            <brls:Slider
+                id="mouse_scroll_slider"
                 width="auto"
                 height="84"
                 grow="1"/>
@@ -252,6 +293,9 @@
                 
             <brls:BooleanCell
                 id="writeLog"/>
+
+            <brls:SelectorCell
+                id="stream_stats"/>
 
             <ArtemisSettingsTab
                 width="100%"
