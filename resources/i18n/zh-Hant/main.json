@@ -144,6 +144,8 @@
         "title": "滑鼠輸入模式"
     },
     "settings": {
+        "encrypt_video": "加密影像（下次串流生效）",
+        "encrypt_video_warning": "關閉：除非電腦要求，否則透過網際網路傳輸的影像不會加密",
         "audio_backend": "音頻驅動",
         "av1": "AV1 (實驗性)",
         "buttons": {

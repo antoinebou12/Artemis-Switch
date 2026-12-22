@@ -549,6 +549,18 @@ SettingsTab::SettingsTab() {
                 static_cast<StreamAudioConfiguration>(value));
         });
 
+    const auto updateEncryptionWarning = [this](bool encrypt) {
+        encryptVideoWarning->setVisibility(encrypt ? brls::Visibility::GONE
+                                                   : brls::Visibility::VISIBLE);
+    };
+    encryptVideo->init("settings/encrypt_video"_i18n,
+                       Settings::instance().encrypt_video(),
+                       [updateEncryptionWarning](bool value) {
+                           Settings::instance().set_encrypt_video(value);
+                           updateEncryptionWarning(value);
+                       });
+    updateEncryptionWarning(Settings::instance().encrypt_video());
+
     terminateAppOnDisconnect->init(
         "settings/terminate_app_on_disconnect"_i18n,
         Settings::instance().terminate_app_on_disconnect(), [](bool value) {

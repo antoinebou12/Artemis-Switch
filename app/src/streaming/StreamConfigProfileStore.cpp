@@ -194,6 +194,8 @@ json_t* profileToJson(const StreamConfigProfile& profile) {
     json_object_set_new(
         item, "terminate_app_on_disconnect",
         profile.terminateAppOnDisconnect ? json_true() : json_false());
+    json_object_set_new(item, "encrypt_video",
+                        profile.encryptVideo ? json_true() : json_false());
     json_object_set_new(item, "audio_backend",
                         json_string(audioBackendToString(profile.audioBackend)));
     json_object_set_new(item, "volume_amplification",
@@ -357,6 +359,8 @@ StreamConfigProfile profileFromJson(json_t* object) {
         profile.sops = jsonToBool(sops);
     if (json_t* terminate = json_object_get(object, "terminate_app_on_disconnect"))
         profile.terminateAppOnDisconnect = jsonToBool(terminate);
+    if (json_t* encryptVideo = json_object_get(object, "encrypt_video"))
+        profile.encryptVideo = jsonToBool(encryptVideo);
     if (json_t* audioBackend = json_object_get(object, "audio_backend");
         json_is_string(audioBackend))
         profile.audioBackend =
@@ -465,6 +469,7 @@ void applyProfileToSettings(const StreamConfigProfile& profile, bool persist) {
     settings.set_play_audio(profile.playAudioOnPc);
     settings.set_sops(profile.sops);
     settings.set_terminate_app_on_disconnect(profile.terminateAppOnDisconnect);
+    settings.set_encrypt_video(profile.encryptVideo);
     settings.set_audio_backend(profile.audioBackend);
     settings.set_volume_amplification(profile.volumeAmplification);
     settings.set_volume(profile.volume);
@@ -632,6 +637,7 @@ StreamConfigProfileStore::snapshotFromSettings(const std::string& name) {
     profile.playAudioOnPc = settings.play_audio();
     profile.sops = settings.sops();
     profile.terminateAppOnDisconnect = settings.terminate_app_on_disconnect();
+    profile.encryptVideo = settings.encrypt_video();
     profile.audioBackend = settings.audio_backend();
     profile.volumeAmplification = settings.get_volume_amplification();
     profile.volume = settings.get_volume();

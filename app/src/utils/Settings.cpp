@@ -664,7 +664,11 @@ void Settings::load() {
                 m_terminate_app_on_disconnect =
                     json_typeof(terminate_app_on_disconnect) == JSON_TRUE;
             }
-            
+
+            // Encrypt unless it was turned off. load() also undoes a stream
+            // profile's overrides, and older files don't have this key.
+            m_encrypt_video = !json_is_false(json_object_get(settings, "encrypt_video"));
+
             if (json_t* write_log = json_object_get(settings, "write_log")) {
                 m_write_log = json_typeof(write_log) == JSON_TRUE;
             }
@@ -1094,6 +1098,7 @@ void Settings::save()
             json_object_set_new(settings, "terminate_app_on_disconnect",
                                 m_terminate_app_on_disconnect ? json_true()
                                                              : json_false());
+            json_object_set_new(settings, "encrypt_video", m_encrypt_video ? json_true() : json_false());
             json_object_set_new(settings, "write_log", m_write_log ? json_true() : json_false());
             json_object_set_new(settings, "stream_stats", json_integer((int)m_stream_stats_mode));
             json_object_set_new(settings, "power_profile", json_integer((int)m_power_profile));

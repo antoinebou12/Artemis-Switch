@@ -144,6 +144,8 @@
         "title": "Mauseingabemodus"
     },
     "settings": {
+        "encrypt_video": "Video verschlüsseln (nächster Stream)",
+        "encrypt_video_warning": "Aus: Über das Internet gesendetes Video wird nur verschlüsselt, wenn der PC es verlangt",
         "audio_backend": "Audio driver",
         "av1": "AV1 (Experimentell)",
         "buttons": {

@@ -842,6 +842,8 @@ void openProfileEditor(const std::string& profileId,
     addHeader(content, "artemis/settings/profile_section_stream"_i18n);
     addBool(content, "settings/usops"_i18n, draft->sops,
             [draft](bool v) { draft->sops = v; });
+    addBool(content, "settings/encrypt_video"_i18n, draft->encryptVideo,
+            [draft](bool v) { draft->encryptVideo = v; });
     addBool(content, "settings/terminate_app_on_disconnect"_i18n,
             draft->terminateAppOnDisconnect,
             [draft](bool v) { draft->terminateAppOnDisconnect = v; });

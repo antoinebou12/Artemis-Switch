@@ -212,6 +212,13 @@ add_artemis_test(video_codec_formats_test
     app/src/features/stream/VideoCodecFormats.cpp
     app/src/features/stream)
 
+add_executable(stream_encryption_test
+    "${REPO_ROOT}/tests/stream_encryption_test.cpp")
+target_include_directories(stream_encryption_test PRIVATE
+    "${REPO_ROOT}/app/src/features/stream")
+target_compile_features(stream_encryption_test PRIVATE cxx_std_20)
+add_test(NAME stream_encryption_test COMMAND stream_encryption_test)
+
 add_artemis_test(bitrate_steps_test
     tests/bitrate_steps_test.cpp
     app/src/features/stream/BitrateSteps.cpp

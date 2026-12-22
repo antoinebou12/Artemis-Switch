@@ -107,6 +107,13 @@
                 id="stream_audio_configuration"/>
 
             <brls:BooleanCell
+                id="encrypt_video"/>
+
+            <brls:Header
+                id="encrypt_video_warning"
+                title="@i18n/settings/encrypt_video_warning"/>
+
+            <brls:BooleanCell
                 id="terminate_app_on_disconnect"/>
                 
             <brls:BooleanCell

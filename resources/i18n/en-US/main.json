@@ -464,6 +464,8 @@
         "title": "Mouse input mode"
     },
     "settings": {
+        "encrypt_video": "Encrypt video (next stream)",
+        "encrypt_video_warning": "Off: video sent over the internet is not encrypted unless the PC requires it",
         "audio_backend": "Audio driver",
         "av1": "AV1 (Experimental)",
         "buttons": {

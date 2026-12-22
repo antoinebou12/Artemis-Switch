@@ -144,6 +144,8 @@
         "title": "鼠标输入模式"
     },
     "settings": {
+        "encrypt_video": "加密视频（下次串流生效）",
+        "encrypt_video_warning": "关闭：除非电脑要求，否则通过互联网传输的视频不会加密",
         "audio_backend": "音频驱动",
         "av1": "AV1 (实验性)",
         "buttons": {

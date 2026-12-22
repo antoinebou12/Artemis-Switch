@@ -144,6 +144,8 @@
         "title": "마우스 입력 모드"
     },
     "settings": {
+        "encrypt_video": "영상 암호화(다음 스트림부터)",
+        "encrypt_video_warning": "끔: PC가 요구하지 않는 한 인터넷으로 전송되는 영상은 암호화되지 않습니다",
         "audio_backend": "오디오 드라이버",
         "av1": "AV1 (실험용)",
         "buttons": {

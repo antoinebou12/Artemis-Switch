@@ -77,6 +77,7 @@ struct StreamConfigProfile {
     // Stream / network
     bool sops = false;
     bool terminateAppOnDisconnect = false;
+    bool encryptVideo = true;
 
     // Keyboard
     KeyboardType keyboardType = COMPACT;
@@ -109,7 +110,7 @@ struct StreamConfigProfile {
 
 class StreamConfigProfileStore {
 public:
-    static constexpr int SchemaVersion = 14;
+    static constexpr int SchemaVersion = 15;
     static StreamConfigProfileStore& instance();
 
     const std::vector<StreamConfigProfile>& list();

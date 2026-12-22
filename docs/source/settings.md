@@ -105,6 +105,9 @@ Play audio on PC
 Stream audio channels
 : **Stereo** or **5.1 surround (downmixed on Switch)**. Surround is mixed down on the client.
 
+Encrypt video
+: On by default. The PC decides whether it is used: with default Sunshine and Apollo settings, video is encrypted over the internet but not on a home network. Turning it **Off** saves some decryption work on internet streams, but others on the network path could then see the video. If the PC is set to **require** encryption, video stays encrypted either way. Audio and control data are not affected. Applies from the next stream. On Switch, the stream stats show **Video encryption: on/off** for the current stream.
+
 Quit host app on disconnect
 : Terminate the streamed app on the PC when you use overlay **Disconnect**. Off leaves the app running after a manual disconnect. **Closing or restarting Artemis** (HOME exit, language restart, process quit) always stops the stream and cancels the host app, even when this is Off.
 
