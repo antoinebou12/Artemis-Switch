@@ -168,7 +168,7 @@ Named stream profiles store a full settings-style snapshot (video, presentation,
 | **Bitrate** | Exact kbps for the next stream connection |
 | **Codec** | H.264 · H.265 · AV1 (where supported) |
 | **Presentation** | Fit / Fill / Stretch, upscaling, RCAS, dithering |
-| **Input** | Pointer mode, mouse/keyboard options, deadzones, rumble, mapping layout |
+| **Input** | Pointer mode, mouse/keyboard options, deadzones, rumble, mapping layout, reported controller type |
 
 ### Cleaner controls
 

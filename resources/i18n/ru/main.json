@@ -198,6 +198,8 @@
         "power_battery_saver": "Экономия батареи",
         "power_performance": "Производительность",
         "quality": "Качество",
+        "reported_controller_type": "Тип контроллера (со следующего сеанса)",
+        "reported_controller_type_auto": "Автоматически (по умолчанию)",
         "request_hdr": "Запрашивать HDR Видео (Vibepollo)",
         "resolution": "Разрешение",
         "resolution_native": "Родное",

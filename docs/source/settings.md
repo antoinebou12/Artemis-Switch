@@ -128,6 +128,9 @@ Swap A/B for UI
 Swap X/Y for UI
 : Swap X and Y in Artemis menus only.
 
+Reported controller type
+: Which pad the host is told is connected: **Automatic (Default)** lets the host choose, or force **Xbox**, **PlayStation**, or **Nintendo**. Applies from the next stream. The host decides what it can emulate, and a forced type can drop features such as motion.
+
 Game keys mapping
 : In-game pad layout. **Xbox (Default)** keeps Xbox positions. **Switch (Swap A/B and X/Y)** matches Nintendo face buttons. You can create extra layouts and bind each button.
 

@@ -198,6 +198,8 @@
         "power_battery_saver": "Risparmio batteria",
         "power_performance": "Prestazioni",
         "quality": "Qualità",
+        "reported_controller_type": "Tipo di controller segnalato (prossimo stream)",
+        "reported_controller_type_auto": "Automatico (predefinito)",
         "request_hdr": "Request HDR Video (Vibepollo)",
         "resolution": "Risoluzione",
         "resolution_native": "Nativa",

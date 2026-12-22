@@ -574,6 +574,8 @@
         "audio_51_surround": "5.1 surround (downmixed on Switch)",
         "terminate_app_on_disconnect": "Quit host app on disconnect",
         "quality": "Quality",
+        "reported_controller_type": "Reported controller type (next stream)",
+        "reported_controller_type_auto": "Automatic (Default)",
         "request_hdr": "Request HDR Video (Vibepollo)",
         "resolution": "Resolution",
         "resolution_native": "Native",

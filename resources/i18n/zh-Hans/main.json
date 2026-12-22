@@ -198,6 +198,8 @@
         "power_battery_saver": "省电",
         "power_performance": "性能",
         "quality": "串流质量",
+        "reported_controller_type": "上报的手柄类型（下次串流生效）",
+        "reported_controller_type_auto": "自动（默认）",
         "request_hdr": "请求 HDR 视频 (Vibepollo)",
         "resolution": "分辨率",
         "resolution_native": "原生",

@@ -129,6 +129,9 @@
             <brls:BooleanCell
                 id="swap_ui_xy"/>
                 
+            <brls:SelectorCell
+                id="reported_controller_type"/>
+
             <brls:DetailCell
                 id="swap_game"/>
 

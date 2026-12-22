@@ -198,6 +198,8 @@
         "power_battery_saver": "バッテリー節約",
         "power_performance": "パフォーマンス",
         "quality": "品質",
+        "reported_controller_type": "通知するコントローラーの種類（次回の配信から）",
+        "reported_controller_type_auto": "自動（デフォルト）",
         "request_hdr": "Request HDR Video (Vibepollo)",
         "resolution": "解像度",
         "resolution_native": "ネイティブ",

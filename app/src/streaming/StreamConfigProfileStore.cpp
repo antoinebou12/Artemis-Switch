@@ -232,6 +232,9 @@ json_t* profileToJson(const StreamConfigProfile& profile) {
     json_object_set_new(item, "swap_ui_keys",
                         (profile.swapUiAb || profile.swapUiXy) ? json_true()
                                                                : json_false());
+    json_object_set_new(
+        item, "reported_controller_type",
+        json_integer(static_cast<int>(profile.reportedControllerType)));
     json_object_set_new(item, "deadzone_left",
                         json_real(static_cast<double>(profile.deadzoneLeft)));
     json_object_set_new(item, "deadzone_right",
@@ -425,6 +428,11 @@ StreamConfigProfile profileFromJson(json_t* object) {
         profile.swapUiAb = jsonToBool(swapUiAb);
     if (json_t* swapUiXy = json_object_get(object, "swap_ui_xy"))
         profile.swapUiXy = jsonToBool(swapUiXy);
+    if (json_t* controllerType =
+            json_object_get(object, "reported_controller_type");
+        json_is_integer(controllerType))
+        profile.reportedControllerType =
+            reported_controller_type_from_int(json_integer_value(controllerType));
     profile.deadzoneLeft =
         jsonToFloat(json_object_get(object, "deadzone_left"),
                     profile.deadzoneLeft);
@@ -480,6 +488,7 @@ void applyProfileToSettings(const StreamConfigProfile& profile, bool persist) {
     settings.set_swap_ui_xy(profile.swapUiXy);
     brls::Application::setSwapABInputKeys(profile.swapUiAb);
     brls::Application::setSwapXYInputKeys(profile.swapUiXy);
+    settings.set_reported_controller_type(profile.reportedControllerType);
     settings.set_deadzone_stick_left(profile.deadzoneLeft);
     settings.set_deadzone_stick_right(profile.deadzoneRight);
     settings.set_rumble_force(profile.rumbleForce);
@@ -648,6 +657,7 @@ StreamConfigProfileStore::snapshotFromSettings(const std::string& name) {
     profile.mouseSpeedMultiplier = settings.get_mouse_speed_multiplier();
     profile.swapUiAb = settings.swap_ui_ab();
     profile.swapUiXy = settings.swap_ui_xy();
+    profile.reportedControllerType = settings.reported_controller_type();
     profile.deadzoneLeft = settings.get_deadzone_stick_left();
     profile.deadzoneRight = settings.get_deadzone_stick_right();
     profile.rumbleForce = settings.get_rumble_force();

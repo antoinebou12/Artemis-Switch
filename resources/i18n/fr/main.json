@@ -554,6 +554,8 @@
         "audio_51_surround": "Surround 5.1 (downmix sur Switch)",
         "terminate_app_on_disconnect": "Quitter l'app hôte à la déconnexion",
         "quality": "Qualité",
+        "reported_controller_type": "Type de manette signalé (prochain stream)",
+        "reported_controller_type_auto": "Automatique (défaut)",
         "request_hdr": "Demander une vidéo HDR (Vibepollo)",
         "resolution": "Résolution",
         "resolution_native": "Native",

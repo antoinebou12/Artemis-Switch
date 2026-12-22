@@ -230,11 +230,14 @@ CONTROLLERS = r"""
 #include <mutex>
 #include <optional>
 #include <thread>
-constexpr int GAMEPADS_MAX=5,LI_CTYPE_UNKNOWN=0;
+#include <utility>
+constexpr int GAMEPADS_MAX=5;
+constexpr uint8_t LI_CTYPE_UNKNOWN=0,LI_CTYPE_XBOX=1,LI_CTYPE_PS=2,LI_CTYPE_NINTENDO=3;
 constexpr uint32_t SUPPORTED_BUTTONS=0x7FF;
 constexpr uint16_t CONTROLLER_CAPABILITIES=7;
 static unsigned connectedMask=1;
 static int arrivals=0,states=0,removals=0,failArrival=0;
+static uint8_t lastControllerType=0xFF;
 namespace brls {
 struct Point {float x=0,y=0;};
 struct PanGestureStatus {};
@@ -279,8 +282,11 @@ template<class T> class Singleton {};
 struct Settings {
     static Settings& instance() { static Settings settings; return settings; }
     float get_rumble_force() const { return 1.0f; }
+    ReportedControllerType controllerType = ReportedControllerType::AUTOMATIC;
+    ReportedControllerType reported_controller_type() const { return controllerType; }
 };
-template<class... T> int LiSendControllerArrivalEvent(int,short,T...){
+template<class... T> int LiSendControllerArrivalEvent(int,short,uint8_t type,T...){
+    lastControllerType=type;
     ++arrivals;return failArrival ? --failArrival,-1 : 0;
 }
 template<class... T> int LiSendMultiControllerEvent(int i,int mask,T...){
@@ -331,6 +337,23 @@ int main(){
     checkRumble(input);
     // A new stream frees every pad, then announces player 1 and sends its state.
     input.handleControllers(false);assert(sent(1,GAMEPADS_MAX+1,GAMEPADS_MAX));
+    assert(lastControllerType==LI_CTYPE_UNKNOWN); // the host decides by default
+    // Each new stream announces the type chosen in the settings.
+    const std::pair<ReportedControllerType, uint8_t> types[] = {
+        {ReportedControllerType::XBOX, LI_CTYPE_XBOX},
+        {ReportedControllerType::PLAYSTATION, LI_CTYPE_PS},
+        {ReportedControllerType::NINTENDO, LI_CTYPE_NINTENDO},
+        {ReportedControllerType::AUTOMATIC, LI_CTYPE_UNKNOWN}};
+    for (const auto& [type, wire] : types) {
+        Settings::instance().controllerType=type;
+        input.resetControllerState();input.handleControllers(false);
+        assert(sent(1,GAMEPADS_MAX+1,GAMEPADS_MAX));
+        assert(lastControllerType==wire);
+        assert(reported_controller_type_from_int(wire)==type);
+    }
+    // Hand-edited or newer files fall back to automatic.
+    for (long long bad : {-1LL, 4LL, 1LL << 32, (1LL << 32) + 1})
+        assert(reported_controller_type_from_int(bad)==ReportedControllerType::AUTOMATIC);
     input.handleControllers(false);assert(sent(0,0,0));
     input.resetControllerState();input.handleControllers(false);
     assert(sent(1,GAMEPADS_MAX+1,GAMEPADS_MAX)); // neutral buttons, new stream
@@ -499,7 +522,13 @@ def main():
     harness += "\n".join(method(source, signature) for signature in signatures)
     harness += SCENARIOS
     input_source = (ROOT / "app/src/streaming/InputManagerLegacy.inc").read_text()
-    controllers = CONTROLLERS + "\n#define private public\n"
+    settings_header = (ROOT / "app/src/utils/Settings.hpp").read_text(encoding="utf-8")
+    controllers = re.search(
+        r"enum class ReportedControllerType[^}]*};", settings_header
+    ).group(0) + "\n"
+    controllers += method(
+        settings_header, "inline ReportedControllerType reported_controller_type_from_int(")
+    controllers += CONTROLLERS + "\n#define private public\n"
     controllers += stripped_header(ROOT / "app/src/streaming/InputManager.hpp")
     controllers += "\n#undef private\n"
     controllers += method(input_source, "void MoonlightInputManager::handleControllers(")

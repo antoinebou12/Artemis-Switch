@@ -226,6 +226,8 @@
         "power_battery_saver": "Ahorro de batería",
         "power_performance": "Rendimiento",
         "quality": "Calidad",
+        "reported_controller_type": "Tipo de mando notificado (próxima transmisión)",
+        "reported_controller_type_auto": "Automático (por defecto)",
         "request_hdr": "Request HDR Video (Vibepollo)",
         "resolution": "Resolución",
         "resolution_native": "Nativa",

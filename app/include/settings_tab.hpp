@@ -45,6 +45,7 @@ class SettingsTab : public brls::Box {
               "terminate_app_on_disconnect");
     BRLS_BIND(brls::BooleanCell, swapUiAb, "swap_ui_ab");
     BRLS_BIND(brls::BooleanCell, swapUiXy, "swap_ui_xy");
+    BRLS_BIND(brls::SelectorCell, reportedControllerType, "reported_controller_type");
     BRLS_BIND(brls::DetailCell, swapGame, "swap_game");
     BRLS_BIND(brls::DetailCell, halfconMapping, "halfcon_mapping");
     BRLS_BIND(brls::DetailCell, deadzoneStickLeft, "dead_zone_stick_left");

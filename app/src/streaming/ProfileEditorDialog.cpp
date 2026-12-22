@@ -990,6 +990,31 @@ void openProfileEditor(const std::string& profileId,
     addBool(content, "settings/swap_ui_xy"_i18n, draft->swapUiXy,
             [draft](bool v) { draft->swapUiXy = v; });
 
+    // Indices match ReportedControllerType.
+    const std::vector<std::string> controllerTypes = {
+        "settings/reported_controller_type_auto"_i18n, "Xbox", "PlayStation",
+        "Nintendo"};
+    auto* controllerTypeCell = addDetail(
+        content, "settings/reported_controller_type"_i18n,
+        controllerTypes[static_cast<size_t>(draft->reportedControllerType)]);
+    controllerTypeCell->registerClickAction(
+        [draft, controllerTypeCell, controllerTypes](brls::View*) {
+            auto* dropdown = new brls::Dropdown(
+                "settings/reported_controller_type"_i18n, controllerTypes,
+                [draft, controllerTypeCell, controllerTypes](int index) {
+                    if (index < 0 ||
+                        index >= static_cast<int>(controllerTypes.size()))
+                        return;
+                    draft->reportedControllerType =
+                        reported_controller_type_from_int(index);
+                    controllerTypeCell->setDetailText(
+                        controllerTypes[static_cast<size_t>(index)]);
+                },
+                static_cast<int>(draft->reportedControllerType));
+            brls::Application::pushActivity(new brls::Activity(dropdown));
+            return true;
+        });
+
     auto* dzL = addDetail(
         content, "settings/deadzone/stick_left"_i18n,
         fmt::format("{:.0f}%", draft->deadzoneLeft * 100.0f));
