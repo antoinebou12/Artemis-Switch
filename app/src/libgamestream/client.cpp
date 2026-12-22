@@ -22,6 +22,7 @@
 #include "CryptoManager.hpp"
 #include "errors.h"
 #include "http.h"
+#include "LaunchRequest.hpp"
 #include "../features/host/HostAddressParse.hpp"
 
 namespace {
@@ -309,7 +310,9 @@ static int load_server_status(PSERVER_DATA server) {
 
 static std::string _gs_error = "";
 
-void gs_set_error(std::string error) { _gs_error = error; }
+void gs_set_error(std::string error) {
+    _gs_error = error;
+}
 
 std::string gs_error() {
     if (_gs_error.empty()) {
@@ -412,13 +415,13 @@ int gs_pair(PSERVER_DATA server, const char* pin,
         return GS_FAILED;
     }
     Data salted_pin = salt.append(Data(pin, strlen(pin)));
-//    brls::Logger::info("Client: PIN: {}, salt {}", pin, salt.hex().bytes());
+    //    brls::Logger::info("Client: PIN: {}, salt {}", pin, salt.hex().bytes());
 
     snprintf(url, sizeof(url),
              "http://%s:%u/"
              "pair?uniqueid=%s&devicename=roth&updateState=1&phrase="
              "getservercert&salt=%s&clientcert=%s",
-             server->serverInfo.address, 
+             server->serverInfo.address,
              server->httpPort,
              unique_id.c_str(), salt.hex().bytes(),
              CryptoManager::cert_data().hex().bytes());
@@ -476,7 +479,7 @@ int gs_pair(PSERVER_DATA server, const char* pin,
         url, sizeof(url),
         "http://%s:%u/"
         "pair?uniqueid=%s&devicename=roth&updateState=1&clientchallenge=%s",
-        server->serverInfo.address, 
+        server->serverInfo.address,
         server->httpPort,
         unique_id.c_str(),
         encryptedChallenge.hex().bytes());
@@ -590,7 +593,7 @@ int gs_pair(PSERVER_DATA server, const char* pin,
         url, sizeof(url),
         "http://%s:%u/"
         "pair?uniqueid=%s&devicename=roth&updateState=1&clientpairingsecret=%s",
-        server->serverInfo.address, 
+        server->serverInfo.address,
         server->httpPort,
         unique_id.c_str(),
         clientPairingSecret.hex().bytes());
@@ -711,55 +714,58 @@ int gs_start_app(PSERVER_DATA server, STREAM_CONFIGURATION* config, int appId,
         apolloQuery += "&scaleFactor=" + std::to_string(scaleFactor);
     }
 
-    if (server->currentGame == 0) {
-        int channelCounnt =
-            config->audioConfiguration == AUDIO_CONFIGURATION_STEREO
-                ? CHANNEL_COUNT_STEREO
-                : CHANNEL_COUNT_51_SURROUND;
-        int mask = config->audioConfiguration == AUDIO_CONFIGURATION_STEREO
-                       ? CHANNEL_MASK_STEREO
-                       : CHANNEL_MASK_51_SURROUND;
+    const bool resume = server->currentGame != 0;
+    {
+        const bool stereo =
+            config->audioConfiguration == AUDIO_CONFIGURATION_STEREO;
+        const int channelCount =
+            stereo ? CHANNEL_COUNT_STEREO : CHANNEL_COUNT_51_SURROUND;
+        const int channelMask =
+            stereo ? CHANNEL_MASK_STEREO : CHANNEL_MASK_51_SURROUND;
         const bool preciseRefreshHost = server->supportsPreciseRefreshRate();
         int fps = artemis::stream::launchModeFpsValue(
             config->fps, config->clientRefreshRateX100, preciseRefreshHost);
         // GFE SOPS path: keep integer fps <= 60. Apollo millihertz modes skip this.
         if (!preciseRefreshHost && sops && config->fps > 60)
             fps = 60;
-        snprintf(url, sizeof(url),
-                 "https://%s:%u/"
-                 "launch?uniqueid=%s&appid=%d&mode=%dx%dx%d&additionalStates=1&"
-                 "sops=%d&rikey=%s&rikeyid=%d&localAudioPlayMode=%d&"
-                 "surroundAudioInfo=%d&remoteControllersBitmap=%d&gcmap=%d%s",
-                 server->serverInfo.address, server->httpsPort, unique_id.c_str(), appId,
-                 config->width, config->height, fps, sops, rand.hex().bytes(),
-                 rikeyid, localaudio, (mask << 16) + channelCounnt,
-                 gamepad_mask, gamepad_mask,
-                 (std::string(LiGetLaunchUrlQueryParameters()) + apolloQuery).c_str());
-    } else {
-        snprintf(url, sizeof(url),
-                 "https://%s:%u/resume?uniqueid=%s&rikey=%s&rikeyid=%d%s",
-                 server->serverInfo.address, server->httpsPort, unique_id.c_str(),
-                 rand.hex().bytes(), rikeyid,
-                 (std::string(LiGetLaunchUrlQueryParameters()) + apolloQuery).c_str());
+
+        artemis::gamestream::LaunchRequest request;
+        request.resume = resume;
+        request.uniqueId = unique_id;
+        request.appId = appId;
+        request.width = config->width;
+        request.height = config->height;
+        request.fps = fps;
+        request.sops = sops;
+        request.riKeyHex = reinterpret_cast<const char*>(rand.hex().bytes());
+        request.riKeyId = rikeyid;
+        request.localAudio = localaudio;
+        request.surroundAudioInfo = (channelMask << 16) + channelCount;
+        request.gamepadMask = gamepad_mask;
+        request.extraQuery = LiGetLaunchUrlQueryParameters() + apolloQuery;
+        snprintf(url, sizeof(url), "https://%s:%u/%s",
+                 server->serverInfo.address, server->httpsPort,
+                 artemis::gamestream::launchRequestPath(request).c_str());
     }
 
     if ((ret = http_request(url, &data, HTTPRequestTimeoutLong,
-                            pinned_options(server))) == GS_OK) {
-        server->currentGame = appId;
-    } else {
+                            pinned_options(server))) != GS_OK)
         goto exit;
-    }
 
-    if ((ret = xml_status(data) != GS_OK)) {
+    if ((ret = xml_status(data)) != GS_OK)
         goto exit;
-    } else if ((ret = xml_search(data, "gamesession", &result)) != GS_OK) {
+    if ((ret = xml_search(data, artemis::gamestream::launchResultNode(resume),
+                          &result)) != GS_OK)
         goto exit;
-    }
 
     if (result == "0") {
+        gs_set_error(resume ? "The host could not resume the session"
+                            : "The host could not start the app");
         ret = GS_FAILED;
         goto exit;
     }
+
+    server->currentGame = appId;
 
     if (xml_search(data, "sessionUrl0", &result) == GS_OK) {
         // The host reports its own address here. On a proxied session that
@@ -772,7 +778,7 @@ int gs_start_app(PSERVER_DATA server, STREAM_CONFIGURATION* config, int appId,
         }
         const std::string::size_type size = result.size();
         server->serverInfo.rtspSessionUrl = new char[size + 1];
-        memcpy((void *) server->serverInfo.rtspSessionUrl, result.c_str(), size + 1);
+        memcpy((void*)server->serverInfo.rtspSessionUrl, result.c_str(), size + 1);
     } else {
         brls::Logger::error("sessionUrl0 not found");
     }
@@ -812,7 +818,7 @@ namespace {
 constexpr uint32_t ApolloPermissionClipboardSet = 0x00010000;
 constexpr uint32_t ApolloPermissionClipboardRead = 0x00020000;
 constexpr size_t ApolloClipboardLimit = 64 * 1024;
-}
+} // namespace
 
 int gs_clipboard_get(PSERVER_DATA server, std::string* text, long* httpStatus) {
     if (!server || !text ||
@@ -886,7 +892,7 @@ int gs_init(PSERVER_DATA server, const std::string address,
         gs_set_error("Address is Empty");
         return GS_FAILED;
     }
-    
+
     if (!CryptoManager::load_cert_key_pair()) {
         brls::Logger::info("Client: No certs, generate new...");
 

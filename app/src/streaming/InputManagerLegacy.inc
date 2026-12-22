@@ -366,6 +366,8 @@ void MoonlightInputManager::resetForNewSession() {
     // the new host has never been told about.
     resetControllers = true;
     announcedControllers = 0;
+    // The A that launched the app may still be down.
+    armHeldButtonGuards();
     for (auto& state : lastGamepadStates) {
         state = {};
     }
@@ -456,8 +458,20 @@ GamepadState MoonlightInputManager::getControllerState(int controllerNum,
     brls::ControllerState controller{};
 
     brls::Application::setSwapHalfJoyconStickToDpad(Settings::instance().swap_joycon_stick_to_dpad());
-    brls::Application::getPlatform()->getInputManager()->updateControllerState(&rawController, controllerNum);
-    holdBackHeldWhileDisabled(controllerNum, rawController);
+    brls::Application::getPlatform()->getInputManager()->updateControllerState(
+        &rawController, controllerNum);
+    if (controllerNum >= 0 && controllerNum < GAMEPADS_MAX) {
+        // A button still down from the overlay, like the A that closed it,
+        // reaches the host only after it is let go and pressed again.
+        auto& guard = heldButtonGuards[controllerNum];
+        if (guard.filter(rawController.buttons, brls::_BUTTON_MAX)) {
+            // Triggers are also reported as an axis.
+            if (guard.isHeld(brls::BUTTON_LT))
+                rawController.axes[brls::LEFT_Z] = 0;
+            if (guard.isHeld(brls::BUTTON_RT))
+                rawController.axes[brls::RIGHT_Z] = 0;
+        }
+    }
     holdBackLocalCombos(controllerNum, rawController);
 #ifdef __SWITCH__
     auto* switchInput = static_cast<brls::SwitchInputManager*>(brls::Application::getPlatform()->getInputManager());
@@ -617,22 +631,6 @@ void MoonlightInputManager::handleControllerBattery(int slot, uint64_t nowMs) {
 void MoonlightInputManager::forgetBattery(int slot) {
     lastBatteryReadings[slot] = {};
     lastBatterySendMs[slot] = 0;
-}
-
-// A button still down from the overlay, like the A that closed it, reaches
-// the host only after it is let go and pressed again.
-void MoonlightInputManager::holdBackHeldWhileDisabled(
-    int controllerNum, brls::ControllerState& controller) {
-    if (controllerNum < 0 || controllerNum >= GAMEPADS_MAX)
-        return;
-
-    uint32_t& held = heldWhileDisabled[controllerNum];
-    for (int i = 0; i < brls::_BUTTON_MAX; i++) {
-        if (!controller.buttons[i])
-            held &= ~(1U << i);
-        else if (held & (1U << i))
-            controller.buttons[i] = false;
-    }
 }
 
 uint32_t ComboHold::update(uint32_t buttons, uint32_t combo,

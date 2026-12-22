@@ -23,7 +23,7 @@
         "thanks_5": " Всем, кто принимал участие в разработке данного приложения",
         "thanks_6": " Вам, за то что используете моё Homebrew",
         "title": "О программе",
-        "version": "Moonlight-Switch v{} от XITRIX"
+        "version": "Artemis Switch v{} от antoinebou12"
     },
     "add_host": {
         "connect": "Подключиться",
@@ -123,7 +123,8 @@
         "rename_profile_title": "Переименовать профиль",
         "edit_profile_resolution": "Разрешение",
         "snapshot_profile": "Обновить из текущих настроек",
-        "delete_profile_message": "Удалить этот профиль стрима?"
+        "delete_profile_message": "Удалить этот профиль стрима?",
+        "retry": "Повторить"
     },
     "mapping_layout_editor": {
         "remove": "Удалить схему",
@@ -196,7 +197,7 @@
         "power_auto": "Авто",
         "power_battery_saver": "Экономия батареи",
         "power_performance": "Производительность",
-        "quality": "Качество (Повышенные настройки требуют разгона CPU)",
+        "quality": "Качество",
         "request_hdr": "Запрашивать HDR Видео (Vibepollo)",
         "resolution": "Разрешение",
         "resolution_native": "Родное",
@@ -247,7 +248,8 @@
         "oversize_keyframes": "Ключевые кадры с хоста слишком велики для декодера. Уменьшите битрейт.",
         "show_logs": "Показать логи",
         "terminate": "Завершить приложение",
-        "volume": "Громкость звука"
+        "volume": "Громкость звука",
+        "bad_connection": "Плохое соединение"
     },
     "tabs": {
         "about": "О программе",

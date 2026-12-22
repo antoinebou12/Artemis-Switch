@@ -23,7 +23,7 @@
         "thanks_5": " Todos envolvidos com o desenvolvimento do aplicativo",
         "thanks_6": " Você, por usar meu homebrew!",
         "title": "Sobre",
-        "version": "Moonlight-Switch v{} by XITRIX"
+        "version": "Artemis Switch v{} by antoinebou12"
     },
     "add_host": {
         "connect": "Conectar",
@@ -66,7 +66,7 @@
         "no_ip": "Não foi possível obter o endereço IP"
     },
     "error": {
-        "applet_not_supported": "Applet Mode is unsupported\n\nPlease, launch this app using Title Redirection (By default it's hold  and start any game)",
+        "applet_not_supported": "Artemis needs full memory access and cannot run from the Album.\n\nHold  while starting any game to open it.",
         "dialog_header": "Erro",
         "host_not_found": "Host PC não encontrado...",
         "ip_not_obtained": "Não foi possível obter o endereço IP...",
@@ -123,7 +123,8 @@
         "rename_profile_title": "Renomear perfil",
         "edit_profile_resolution": "Resolução",
         "snapshot_profile": "Atualizar das configurações atuais",
-        "delete_profile_message": "Excluir este perfil de stream?"
+        "delete_profile_message": "Excluir este perfil de stream?",
+        "retry": "Tentar novamente"
     },
     "mapping_layout_editor": {
         "remove": "Remover layout",
@@ -212,13 +213,13 @@
         "upscaling": "Upscaling (FSR1)",
         "rcas_sharpening": "Nitidez RCAS (FSR)",
         "rumble_force": "Rumble force",
-        "single_joycon": "Single Joycon",
+        "single_joycon": "Single Joy-Con",
         "stream_settings": "Configurações de stream",
         "swap_mouse_keys": "Mudar mouse  e   botões",
         "swap_mouse_scroll": "Mudar direção do scroll vertical do mouse",
         "swap_stick_to_dpad": "Use Stick as D-Pad",
         "swap_ui": "Trocar / e / na UI",
-        "system_button_duplication_error": "Another action already use this system button.",
+        "system_button_duplication_error": "Another action already uses this button.",
         "touchscreen_mouse_mode": "Touchscreen mode",
         "use_hw_decoding": "Enable hardware acceleration",
         "use_system_button": "Use system button",
@@ -247,7 +248,8 @@
         "oversize_keyframes": "Os quadros-chave do host são grandes demais para o decodificador. Reduza a taxa de bits.",
         "show_logs": "Mostrar logs",
         "terminate": "Encerrar aplicativo",
-        "volume": "Volume"
+        "volume": "Volume",
+        "bad_connection": "Conexão ruim"
     },
     "tabs": {
         "about": "Sobre",
