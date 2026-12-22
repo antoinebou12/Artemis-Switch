@@ -896,10 +896,12 @@ void MoonlightInputManager::handleInput(bool ignoreTouch) {
         if (ignoreTouch) { return; }
 
         if (panStatus.has_value()) {
-            const float legacyMultiplier = Settings::instance().mouse_speed_scale();
-            sendRelativeMouseMove({
-                -panStatus->delta.x * legacyMultiplier * pointer.sensitivityX,
-                -panStatus->delta.y * legacyMultiplier * pointer.sensitivityY});
+            if (artemis::input::panMovesPointer(pointer, states.size())) {
+                const float legacyMultiplier = Settings::instance().mouse_speed_scale();
+                sendRelativeMouseMove({
+                    -panStatus->delta.x * legacyMultiplier * pointer.sensitivityX,
+                    -panStatus->delta.y * legacyMultiplier * pointer.sensitivityY});
+            }
             panStatus.reset();
         }
     } else if (pointer.mode == artemis::input::PointerMode::MultiTouch) {

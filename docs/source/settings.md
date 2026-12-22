@@ -217,6 +217,9 @@ Swap mouse ZR/ZL
 Swap mouse scroll
 : Invert scroll direction.
 
+Two-finger scrolling
+: Drag two fingers in the trackpad pointer modes to scroll. On by default. When off, a two-finger drag does nothing.
+
 Swap mouse sticks
 : Swap which stick moves the cursor vs which stick scrolls.
 

@@ -89,6 +89,7 @@ struct StreamConfigProfile {
         artemis::input::PointerMode::TrackpadNatural;
     bool swapMouseKeys = false;
     bool swapMouseScroll = false;
+    bool twoFingerScroll = true;
     bool swapMouseSticks = false;
     int mouseSpeedMultiplier = 47;
 

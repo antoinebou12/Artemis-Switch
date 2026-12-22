@@ -223,6 +223,7 @@
         "swap_ui": "在介面中對調 / 和 /",
         "system_button_duplication_error": "Another action already uses this button.",
         "touchscreen_mouse_mode": "觸摸屏模式",
+        "two_finger_scroll": "雙指捲動",
         "use_hw_decoding": "啟用硬體加速",
         "use_system_button": "Use system button",
         "usops": "使用串流最佳化設定",

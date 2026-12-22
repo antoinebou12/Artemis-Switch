@@ -220,6 +220,8 @@ json_t* profileToJson(const StreamConfigProfile& profile) {
                         profile.swapMouseKeys ? json_true() : json_false());
     json_object_set_new(item, "swap_mouse_scroll",
                         profile.swapMouseScroll ? json_true() : json_false());
+    json_object_set_new(item, "two_finger_scroll",
+                        profile.twoFingerScroll ? json_true() : json_false());
     json_object_set_new(item, "swap_mouse_sticks",
                         profile.swapMouseSticks ? json_true() : json_false());
     json_object_set_new(item, "mouse_speed_multiplier",
@@ -412,6 +414,8 @@ StreamConfigProfile profileFromJson(json_t* object) {
         profile.swapMouseKeys = jsonToBool(swapKeys);
     if (json_t* swapScroll = json_object_get(object, "swap_mouse_scroll"))
         profile.swapMouseScroll = jsonToBool(swapScroll);
+    if (json_t* twoFingerScroll = json_object_get(object, "two_finger_scroll"))
+        profile.twoFingerScroll = jsonToBool(twoFingerScroll);
     if (json_t* swapSticks = json_object_get(object, "swap_mouse_sticks"))
         profile.swapMouseSticks = jsonToBool(swapSticks);
     if (json_t* mouseSpeed = json_object_get(object, "mouse_speed_multiplier");
@@ -543,6 +547,7 @@ void applyProfileToSettings(const StreamConfigProfile& profile, bool persist) {
 
     auto pointer = artemis::input::InputSettingsStore::instance().pointer();
     pointer.mode = profile.pointerMode;
+    pointer.twoFingerScroll = profile.twoFingerScroll;
     artemis::input::InputSettingsStore::instance().setPointer(pointer, persist);
 }
 
@@ -653,6 +658,8 @@ StreamConfigProfileStore::snapshotFromSettings(const std::string& name) {
         legacyTouchscreenFromPointerMode(profile.pointerMode);
     profile.swapMouseKeys = settings.swap_mouse_keys();
     profile.swapMouseScroll = settings.swap_mouse_scroll();
+    profile.twoFingerScroll =
+        artemis::input::InputSettingsStore::instance().pointer().twoFingerScroll;
     profile.swapMouseSticks = settings.swap_mouse_sticks();
     profile.mouseSpeedMultiplier = settings.get_mouse_speed_multiplier();
     profile.swapUiAb = settings.swap_ui_ab();

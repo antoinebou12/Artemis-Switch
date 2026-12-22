@@ -356,7 +356,8 @@ StreamingView::StreamingView(const Host& host, const AppInfo& app) : host(host),
     scrollTouchRecognizer = new TwoFingerScrollGestureRecognizer(
         [this](TwoFingerScrollState state) {
             const auto& pointer = artemis::input::InputSettingsStore::instance().pointer();
-            if (!artemis::input::isTrackpadMode(pointer.mode)) return;
+            if (!artemis::input::isTrackpadMode(pointer.mode) ||
+                !pointer.twoFingerScroll) return;
 
             if (state.state == brls::GestureState::START)
                 this->touchScrollCounter = 0;

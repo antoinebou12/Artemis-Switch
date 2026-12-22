@@ -1024,6 +1024,14 @@ SettingsTab::SettingsTab() {
                               Settings::instance().set_swap_mouse_scroll(value);
                           });
 
+    twoFingerScroll->init("settings/two_finger_scroll"_i18n,
+                          artemis::input::InputSettingsStore::instance().pointer().twoFingerScroll,
+                          [](bool value) {
+                              auto pointer = artemis::input::InputSettingsStore::instance().pointer();
+                              pointer.twoFingerScroll = value;
+                              artemis::input::InputSettingsStore::instance().setPointer(pointer);
+                          });
+
     swapMouseSticks->init("settings/swap_mouse_sticks"_i18n,
                           Settings::instance().swap_mouse_sticks(),
                           [](bool value) {

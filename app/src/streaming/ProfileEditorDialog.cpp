@@ -1184,6 +1184,8 @@ void openProfileEditor(const std::string& profileId,
             [draft](bool v) { draft->swapMouseKeys = v; });
     addBool(content, "settings/swap_mouse_scroll"_i18n, draft->swapMouseScroll,
             [draft](bool v) { draft->swapMouseScroll = v; });
+    addBool(content, "settings/two_finger_scroll"_i18n, draft->twoFingerScroll,
+            [draft](bool v) { draft->twoFingerScroll = v; });
     addBool(content, "settings/swap_mouse_sticks"_i18n, draft->swapMouseSticks,
             [draft](bool v) { draft->swapMouseSticks = v; });
     addMouseSpeedSlider(content, draft);
