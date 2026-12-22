@@ -89,8 +89,8 @@ def main():
         require(release, needle, "release.yml")
 
     for needle in [
-        "actions/checkout@v4",
-        "actions/upload-artifact@v4",
+        "actions/checkout@v7",
+        "actions/upload-artifact@v7",
         "submodules: recursive",
         "Artemis-Switch.nro",
         "Artemis-Switch.elf",
