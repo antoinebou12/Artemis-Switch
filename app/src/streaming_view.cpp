@@ -97,7 +97,7 @@ void restoreGlobalSettingsFiles() {
 extern void updatePreferredDisplayMode(bool streamActive);
 #endif
 
-void setBottomBarStatus(const char *value) {
+void setBottomBarStatus(const char* value) {
 #if defined(__SDL2__) || defined(__SDL3__)
     SDL_SetHint(SDL_HINT_IOS_HIDE_HOME_INDICATOR, value);
 #endif
@@ -193,7 +193,7 @@ StreamingView::StreamingView(const Host& host, const AppInfo& app) : host(host),
 #endif
 
 #ifdef PLATFORM_TVOS
-        updatePreferredDisplayMode(true);
+    updatePreferredDisplayMode(true);
 #endif
 
     ASYNC_RETAIN
@@ -262,7 +262,8 @@ StreamingView::StreamingView(const Host& host, const AppInfo& app) : host(host),
                     terminate(false);
                     showError(result.error());
                 }
-            }, result.value().isSunshine());
+            },
+                           result.value().isSunshine());
         });
 
     // Sleep and HOME (background/foreground on mobile). Subscribed once here,
@@ -275,9 +276,7 @@ StreamingView::StreamingView(const Host& host, const AppInfo& app) : host(host),
 
     static bool lMouseKeyGate = false;
     static bool lMouseKeyUsed = false;
-    addGestureRecognizer(new FingersGestureRecognizer([](){
-                             return Settings::instance().get_keyboard_fingers();
-                         }, [this] { addKeyboard(); }));
+    addGestureRecognizer(new FingersGestureRecognizer([]() { return Settings::instance().get_keyboard_fingers(); }, [this] { addKeyboard(); }));
 
     addGestureRecognizer(
         new ClickGestureRecognizer(1, [](TapGestureStatus status) {
@@ -332,7 +331,7 @@ StreamingView::StreamingView(const Host& host, const AppInfo& app) : host(host),
                 lMouseKeyUsed = true;
             } else if (status.state == brls::GestureState::START) {
                 if (lMouseKeyUsed) {
-//                    Logger::debug("Pressed key at {}", status.state);
+                    //                    Logger::debug("Pressed key at {}", status.state);
                     LiSendMouseButtonEvent(BUTTON_ACTION_PRESS,
                                            BUTTON_MOUSE_LEFT);
                 }
@@ -343,10 +342,10 @@ StreamingView::StreamingView(const Host& host, const AppInfo& app) : host(host),
                 // Need to improve gesture recognizers to determine the input source and ignore it for mouse
                 if (!mouseState.leftButton) {
                     MoonlightInputManager::instance().updateTouchScreenPanDelta(
-                            status);
+                        status);
                 }
             } else if (lMouseKeyUsed) {
-//                Logger::debug("Release key at {}", status.state);
+                //                Logger::debug("Release key at {}", status.state);
                 LiSendMouseButtonEvent(BUTTON_ACTION_RELEASE,
                                        BUTTON_MOUSE_LEFT);
                 lMouseKeyUsed = false;
@@ -355,12 +354,12 @@ StreamingView::StreamingView(const Host& host, const AppInfo& app) : host(host),
         PanAxis::ANY));
 
     scrollTouchRecognizer = new TwoFingerScrollGestureRecognizer(
-            [this](TwoFingerScrollState state) {
-                const auto& pointer = artemis::input::InputSettingsStore::instance().pointer();
-                if (!artemis::input::isTrackpadMode(pointer.mode)) return;
+        [this](TwoFingerScrollState state) {
+            const auto& pointer = artemis::input::InputSettingsStore::instance().pointer();
+            if (!artemis::input::isTrackpadMode(pointer.mode)) return;
 
-                if (state.state == brls::GestureState::START)
-                    this->touchScrollCounter = 0;
+            if (state.state == brls::GestureState::START)
+                this->touchScrollCounter = 0;
 
                 int threshold = int(state.delta.y / 25);
                 if (threshold != this->touchScrollCounter) {
@@ -555,18 +554,20 @@ void StreamingView::draw(NVGcontext* vg, float x, float y, float width,
     handleMouseInputCombo();
 
     if (session->connection_status_is_poor()) {
+        const std::string badConnection =
+            "\uE140 " + "streaming/bad_connection"_i18n;
         nvgFontSize(vg, 20);
         nvgTextAlign(vg, NVG_ALIGN_LEFT | NVG_ALIGN_MIDDLE);
 
         nvgFontBlur(vg, 3);
         nvgFillColor(vg, nvgRGBA(0, 0, 0, 255));
         nvgFontFaceId(vg, Application::getFont(FONT_REGULAR));
-        nvgText(vg, 50, height - 28, "\uE140 Bad connection...", nullptr);
+        nvgText(vg, 50, height - 28, badConnection.c_str(), nullptr);
 
         nvgFontBlur(vg, 0);
         nvgFillColor(vg, nvgRGBA(255, 255, 255, 255));
         nvgFontFaceId(vg, Application::getFont(FONT_REGULAR));
-        nvgText(vg, 50, height - 28, "\uE140 Bad connection...", nullptr);
+        nvgText(vg, 50, height - 28, badConnection.c_str(), nullptr);
     }
 
     if (session->use_hdr() != m_use_hdr) {
@@ -978,7 +979,7 @@ void StreamingView::applyVirtualDisplay(
                     } else {
                         showError(
                             "artemis/overlay/virtual_display_rollback_failed"_i18n +
-                            "\n\n" + applyError + "\n" + rollback.error(),
+                                "\n\n" + applyError + "\n" + rollback.error(),
                             [this] { terminate(false); });
                     }
                 });
@@ -1005,11 +1006,11 @@ void StreamingView::handleInput() {
         }
 
         // Drop input if keyboard overlay presented
-//        MoonlightInputManager::instance().dropInput();
+        //        MoonlightInputManager::instance().dropInput();
     }
-//    else {
+    //    else {
     MoonlightInputManager::instance().handleInput(keyboard != nullptr);
-//    }
+    //    }
 
     if (!Application::currentTouchState.empty()) {
         setBottomBarStatus("2");
@@ -1080,7 +1081,7 @@ void StreamingView::handleOverlayCombo() {
     static bool oldSystemButtonOverlayPressed = false;
     bool systemButtonOverlayPressed = false;
     if (Settings::instance().get_overlay_system_button() == ButtonOverrideType::HOME)
-        systemButtonOverlayPressed |= ((SwitchInputManager*) Application::getPlatform()->getInputManager())->isHomeButtonPressed();
+        systemButtonOverlayPressed |= ((SwitchInputManager*)Application::getPlatform()->getInputManager())->isHomeButtonPressed();
 
     if (Settings::instance().get_overlay_system_button() == ButtonOverrideType::SCREENSHOT)
         systemButtonOverlayPressed |= ((SwitchInputManager*) Application::getPlatform()->getInputManager())->isScreenshotButtonPressed();

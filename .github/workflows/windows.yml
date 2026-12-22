@@ -67,24 +67,15 @@ jobs:
       with:
         submodules: recursive
 
-    - name: Set up MSYS2 UCRT64
-      if: matrix.msystem == 'UCRT64'
+    # Both runner images ship MSYS2 in C:\msys64, the root CMakePresets.json
+    # expects, so reuse it instead of installing a second copy.
+    - name: Set up MSYS2
       uses: msys2/setup-msys2@v2
       with:
-        msystem: ${{ matrix.msystem }}
-        release: false
-        update: true
-        install: ${{ matrix.packages }}
-
-    - name: Set up MSYS2 CLANGARM64
-      if: matrix.msystem == 'CLANGARM64'
-      uses: msys2/setup-msys2@v2
-      with:
-        location: 'C:\'
         msystem: ${{ matrix.msystem }}
         release: false
         # paccache can fail after a successful ARM64 package installation.
-        cache: false
+        cache: ${{ matrix.msystem != 'CLANGARM64' }}
         update: true
         install: ${{ matrix.packages }}
 

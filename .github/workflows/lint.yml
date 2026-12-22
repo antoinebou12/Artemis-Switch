@@ -64,6 +64,12 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Fetch submodules used by the portable tests
+        # The unit suite compiles sources from extern/wg-nx and includes from
+        # extern/borealis; a plain checkout leaves both empty.
+        if: ${{ !env.ACT }}
+        run: git submodule update --init --depth 1 extern/wg-nx extern/borealis
+
       - name: Install clang-tidy
         run: |
           sudo apt-get update

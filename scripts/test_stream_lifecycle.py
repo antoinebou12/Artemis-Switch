@@ -262,6 +262,7 @@ struct Application {static Platform* getPlatform(){static Platform p;return &p;}
 }
 using namespace brls;
 #include "../features/input/ControllerBattery.hpp"
+#include "../features/input/HeldButtonGuard.hpp"
 namespace artemis::input {
 struct ControllerDiagnostics {
     static ControllerDiagnostics& instance(){static ControllerDiagnostics d;return d;}

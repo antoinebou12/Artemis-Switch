@@ -27,8 +27,7 @@ std::string host_subtitle(const Host& host) {
     if (addresses.size() == 1) {
         return addresses.front();
     }
-    return addresses.front() + " | +" +
-           std::to_string(addresses.size() - 1) + " more";
+    return addresses.front() + " · +" + std::to_string(addresses.size() - 1);
 }
 } // namespace
 
@@ -52,12 +51,12 @@ HostTab::HostTab(const Host& host) : host(host) {
                    [this](View* view) {
                        std::string title = this->host.hostname;
                        Application::getPlatform()->getImeManager()->openForText(
-                               [this](const std::string& text) {
-                                   this->host.hostname = text;
-                                   Settings::instance().add_host(this->host);
-                                   MainTabs::getInstanse()->refillTabs();
-                               },
-                               "host/rename_title"_i18n, "", 60, title, 0);
+                           [this](const std::string& text) {
+                               this->host.hostname = text;
+                               Settings::instance().add_host(this->host);
+                               MainTabs::getInstanse()->refillTabs();
+                           },
+                           "host/rename_title"_i18n, "", 60, title, 0);
 
                        return true;
                    });
@@ -88,61 +87,63 @@ HostTab::HostTab(const Host& host) : host(host) {
 
     connect->registerClickAction([this](View* view) {
         switch (state) {
-        case AVAILABLE:
-            this->present(new AppListView(this->host));
-            break;
-        case UNAVAILABLE:
-            if (GameStreamClient::can_wake_up_host(this->host)) {
-                const auto wakeRequestId = ++this->wakeRequestGeneration;
-                this->canceledWakeRequestGeneration = 0;
+            case AVAILABLE:
+                this->present(new AppListView(this->host));
+                break;
+            case UNAVAILABLE:
+                if (!GameStreamClient::can_wake_up_host(this->host)) {
+                    reloadHost();
+                } else {
+                    const auto wakeRequestId = ++this->wakeRequestGeneration;
+                    this->canceledWakeRequestGeneration = 0;
 
-                Dialog* loader =
-                    createLoadingDialog("host/wake_up_message"_i18n,
-                                        [this, wakeRequestId] {
-                                            if (this->wakeRequestGeneration ==
-                                                wakeRequestId) {
-                                                this->canceledWakeRequestGeneration =
-                                                    wakeRequestId;
-                                            }
-                                        });
-                loader->open();
+                    Dialog* loader =
+                        createLoadingDialog("host/wake_up_message"_i18n,
+                                            [this, wakeRequestId] {
+                                                if (this->wakeRequestGeneration ==
+                                                    wakeRequestId) {
+                                                    this->canceledWakeRequestGeneration =
+                                                        wakeRequestId;
+                                                }
+                                            });
+                    loader->open();
 
-                ASYNC_RETAIN
-                GameStreamClient::wake_up_host(
-                    this->host,
-                    [ASYNC_TOKEN, loader, wakeRequestId](
-                        const GSResult<bool>& result) {
-                        ASYNC_RELEASE
+                    ASYNC_RETAIN
+                    GameStreamClient::wake_up_host(
+                        this->host,
+                        [ASYNC_TOKEN, loader, wakeRequestId](
+                            const GSResult<bool>& result) {
+                            ASYNC_RELEASE
 
-                        if (wakeRequestId != this->wakeRequestGeneration) {
-                            return;
-                        }
-
-                        if (this->canceledWakeRequestGeneration ==
-                            wakeRequestId) {
-                            return;
-                        }
-
-                        loader->close([this, result, wakeRequestId] {
                             if (wakeRequestId != this->wakeRequestGeneration) {
                                 return;
                             }
 
-                            if (result.isSuccess() ||
-                                result.code() == GS_CERT_MISMATCH) {
-                                reloadHost();
-                            } else {
-                                showError("host/wake_up_error"_i18n);
+                            if (this->canceledWakeRequestGeneration ==
+                                wakeRequestId) {
+                                return;
                             }
+
+                            loader->close([this, result, wakeRequestId] {
+                                if (wakeRequestId != this->wakeRequestGeneration) {
+                                    return;
+                                }
+
+                                if (result.isSuccess() ||
+                                    result.code() == GS_CERT_MISMATCH) {
+                                    reloadHost();
+                                } else {
+                                    showError("host/wake_up_error"_i18n);
+                                }
+                            });
                         });
-                    });
-            }
-            break;
-        case CERT_CHANGED:
-            askToPairAgain("host/cert_changed"_i18n);
-            break;
-        case FETCHING:
-            break;
+                }
+                break;
+            case CERT_CHANGED:
+                askToPairAgain("host/cert_changed"_i18n);
+                break;
+            case FETCHING:
+                break;
         }
         return true;
     });
@@ -245,7 +246,9 @@ void HostTab::reloadHost() {
             } else {
                 header->setTitle("host/status"_i18n + ": " +
                                  "host/unable"_i18n);
-                connect->setText("host/wake_up"_i18n);
+                connect->setText(GameStreamClient::can_wake_up_host(this->host)
+                                     ? "host/wake_up"_i18n
+                                     : "host/retry"_i18n);
                 state = UNAVAILABLE;
                 setActionAvailable(ControllerButton::BUTTON_RB, false);
                 setActionAvailable(ControllerButton::BUTTON_Y, false);

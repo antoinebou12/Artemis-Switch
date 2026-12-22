@@ -23,7 +23,7 @@
         "thanks_5": " Chiunque sia coinvolto nello sviluppo dell'app",
         "thanks_6": " Tu, per star usando il mio homebrew!",
         "title": "Info",
-        "version": "Moonlight-Switch v{} da XITRIX"
+        "version": "Artemis Switch v{} di antoinebou12"
     },
     "add_host": {
         "connect": "Connetti",
@@ -66,7 +66,7 @@
         "no_ip": "Impossibile ottenere l'indirizzo IP"
     },
     "error": {
-        "applet_not_supported": "Applet Mode is unsupported\n\nPlease, launch this app using Title Redirection (By default it's hold  and start any game)",
+        "applet_not_supported": "Artemis needs full memory access and cannot run from the Album.\n\nHold  while starting any game to open it.",
         "dialog_header": "Errore",
         "host_not_found": "PC Host non trovato...",
         "ip_not_obtained": "Impossibile ottenere l'indirizzo IP...",
@@ -125,7 +125,8 @@
         "rename_profile_title": "Rinomina profilo",
         "edit_profile_resolution": "Risoluzione",
         "snapshot_profile": "Aggiorna dalle impostazioni attuali",
-        "delete_profile_message": "Eliminare questo profilo stream?"
+        "delete_profile_message": "Eliminare questo profilo stream?",
+        "retry": "Riprova"
     },
     "mapping_layout_editor": {
         "remove": "Rimuovi layout",
@@ -166,7 +167,7 @@
         "disconnect_time": "Secondi di pressione prolungata per disconnettersi",
         "fps": "FPS",
         "guide_key": "Pulsante guida (Click Istantaneo)",
-        "guide_key_buttons": "Buttons combination",
+        "guide_key_buttons": "Button combination",
         "guide_key_setup_message": "Press keys you'd like to use to press Guide button:\n\n",
         "h264": "H.264",
         "h265": "HEVC (H.265, Sperimentale)",
@@ -214,13 +215,13 @@
         "upscaling": "Upscaling (FSR1)",
         "rcas_sharpening": "Nitidezza RCAS (FSR)",
         "rumble_force": "Rumble force",
-        "single_joycon": "Single Joycon",
+        "single_joycon": "Single Joy-Con",
         "stream_settings": "Impostazioni Stream",
         "swap_mouse_keys": "Inverti i pulsanti  e  del mouse",
         "swap_mouse_scroll": "Inverti direzione di scorrimento verticale",
         "swap_stick_to_dpad": "Use Stick as D-Pad",
         "swap_ui": "Inverti / e / per l'UI",
-        "system_button_duplication_error": "Another action already use this system button.",
+        "system_button_duplication_error": "Another action already uses this button.",
         "touchscreen_mouse_mode": "Touchscreen mode",
         "use_hw_decoding": "Enable hardware acceleration",
         "use_system_button": "Use system button",
@@ -249,7 +250,8 @@
         "oversize_keyframes": "I fotogrammi chiave dell'host sono troppo grandi per il decoder. Riduci il bitrate.",
         "show_logs": "Mostra log",
         "terminate": "Termina app",
-        "volume": "Volume"
+        "volume": "Volume",
+        "bad_connection": "Connessione debole"
     },
     "tabs": {
         "about": "Info",

@@ -23,7 +23,7 @@
         "thanks_5": " Everyone involved into app development",
         "thanks_6": " You, for using my homebrew!",
         "title": "About",
-        "version": "Moonlight-Switch v{} by XITRIX"
+        "version": "Artemis Switch v{} by antoinebou12"
     },
     "add_host": {
         "connect": "接続",
@@ -66,13 +66,13 @@
         "no_ip": "IPアドレスを取得できません"
     },
     "error": {
-        "applet_not_supported": "Applet Mode is unsupported\n\nPlease, launch this app using Title Redirection (By default it's hold  and start any game)",
+        "applet_not_supported": "Artemis needs full memory access and cannot run from the Album.\n\nHold  while starting any game to open it.",
         "dialog_header": "エラー",
         "host_not_found": "Host PC not found...",
         "ip_not_obtained": "Can't obtain IP address...",
         "no_video": "PCから映像が届きませんでした\nPCのファイアウォールが映像用ポートを許可しているか確認して、もう一度お試しください",
         "stream_start": "Failed to start stream...",
-        "unknown_error": "Unknown problem has been occured..."
+        "unknown_error": "Something went wrong. Try again."
     },
     "forwarder": {
         "install_failed": "フォワーダーのインストールに失敗しました\n0x{:X}",
@@ -125,7 +125,8 @@
         "rename_profile_title": "プロファイル名を変更",
         "edit_profile_resolution": "解像度",
         "snapshot_profile": "現在の設定から更新",
-        "delete_profile_message": "このストリームプロファイルを削除しますか？"
+        "delete_profile_message": "このストリームプロファイルを削除しますか？",
+        "retry": "再試行"
     },
     "mapping_layout_editor": {
         "remove": "Remove layout",
@@ -177,12 +178,12 @@
         "keyboard_type": "Keyboard type",
         "select_language": "言語を選択",
         "keys": "/ and / キー",
-        "keys_mapping": "Game keys mapping",
+        "keys_mapping": "Button mapping",
         "keys_mapping_create_new": "+ Create new layout",
         "keys_mapping_default": "Xbox (Default)",
         "keys_mapping_new_title": "New layout",
         "keys_mapping_swap": "Switch (Swap / and /)",
-        "keys_mapping_title": "Keys mapping layout",
+        "keys_mapping_title": "Button mapping layout",
         "mouse": "マウス",
         "mouse_input": "Mouse input mode",
         "mouse_input_setup_message": "Press keys you'd like to use to open Mouse input mode:\n\n",
@@ -198,7 +199,7 @@
         "power_auto": "自動",
         "power_battery_saver": "バッテリー節約",
         "power_performance": "パフォーマンス",
-        "quality": "品質 (Higher settings requires CPU overclock)",
+        "quality": "品質",
         "request_hdr": "Request HDR Video (Vibepollo)",
         "resolution": "解像度",
         "resolution_native": "ネイティブ",
@@ -214,13 +215,13 @@
         "upscaling": "アップスケーリング (FSR1)",
         "rcas_sharpening": "RCAS シャープ化 (FSR)",
         "rumble_force": "Rumble force",
-        "single_joycon": "Single Joycon",
+        "single_joycon": "Single Joy-Con",
         "stream_settings": "ストリーム設定",
         "swap_mouse_keys": "マウスを交換する  and  ボタン",
         "swap_mouse_scroll": "マウスの垂直スクロール方向を入れ替えます",
         "swap_stick_to_dpad": "Use Stick as D-Pad",
         "swap_ui": "UI の / と / を入替",
-        "system_button_duplication_error": "Another action already use this system button.",
+        "system_button_duplication_error": "Another action already uses this button.",
         "touchscreen_mouse_mode": "Touchscreen mode",
         "use_hw_decoding": "Enable hardware acceleration",
         "use_system_button": "Use system button",
@@ -249,7 +250,8 @@
         "oversize_keyframes": "ホストのキーフレームがデコーダーには大きすぎます。ビットレートを下げてください。",
         "show_logs": "ログを表示する",
         "terminate": "アプリを終了します",
-        "volume": "音量"
+        "volume": "音量",
+        "bad_connection": "接続が不安定です"
     },
     "tabs": {
         "about": "About",

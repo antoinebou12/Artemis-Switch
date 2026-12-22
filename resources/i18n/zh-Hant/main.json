@@ -23,7 +23,7 @@
         "thanks_5": " 參與應用程式開發的每個人",
         "thanks_6": " 你，感謝使用我的自製軟體！",
         "title": "關於",
-        "version": "Moonlight-Switch v{} by XITRIX"
+        "version": "Artemis Switch v{} by antoinebou12"
     },
     "add_host": {
         "connect": "連接",
@@ -66,7 +66,7 @@
         "no_ip": "無法獲取IP位址"
     },
     "error": {
-        "applet_not_supported": "Applet Mode is unsupported\n\nPlease, launch this app using Title Redirection (By default it's hold  and start any game)",
+        "applet_not_supported": "Artemis needs full memory access and cannot run from the Album.\n\nHold  while starting any game to open it.",
         "dialog_header": "錯誤",
         "host_not_found": "沒有找到主機……",
         "ip_not_obtained": "無法獲取IP位址……",
@@ -125,7 +125,8 @@
         "rename_profile_title": "重新命名設定檔",
         "edit_profile_resolution": "解析度",
         "snapshot_profile": "從目前設定更新",
-        "delete_profile_message": "刪除此串流設定檔？"
+        "delete_profile_message": "刪除此串流設定檔？",
+        "retry": "重試"
     },
     "mapping_layout_editor": {
         "remove": "移除佈局",
@@ -198,7 +199,7 @@
         "power_auto": "自動",
         "power_battery_saver": "省電",
         "power_performance": "效能",
-        "quality": "串流質量 (更高的質量需要CPU超頻)",
+        "quality": "串流質量",
         "request_hdr": "Request HDR Video (Vibepollo)",
         "resolution": "解析度",
         "resolution_native": "原生",
@@ -220,7 +221,7 @@
         "swap_mouse_scroll": "反轉滑鼠垂直滾動方向",
         "swap_stick_to_dpad": "使用搖桿作為D-Pad",
         "swap_ui": "在介面中對調 / 和 /",
-        "system_button_duplication_error": "Another action already use this system button.",
+        "system_button_duplication_error": "Another action already uses this button.",
         "touchscreen_mouse_mode": "觸摸屏模式",
         "use_hw_decoding": "啟用硬體加速",
         "use_system_button": "Use system button",
@@ -249,7 +250,8 @@
         "oversize_keyframes": "主機的關鍵影格對解碼器來說太大。請降低位元率。",
         "show_logs": "顯示日誌",
         "terminate": "終止應用程式",
-        "volume": "音量"
+        "volume": "音量",
+        "bad_connection": "連線不佳"
     },
     "tabs": {
         "about": "關於",
