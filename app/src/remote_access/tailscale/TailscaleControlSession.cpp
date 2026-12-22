@@ -7,14 +7,23 @@ void logTsSession(VpnFileLogger::Severity severity, std::string_view message) {
     VpnFileLogger::append(Settings::instance().working_dir() + "/vpn.log",
                           "TS", severity, message);
 }
-}
+} // namespace
 #define LOG_SESSION_INFO(msg) logTsSession(VpnFileLogger::Severity::Info, msg)
 #define LOG_SESSION_WARN(msg) logTsSession(VpnFileLogger::Severity::Warning, msg)
 #define LOG_SESSION_ERROR(msg) logTsSession(VpnFileLogger::Severity::Error, msg)
 #else
-#define LOG_SESSION_INFO(msg) do { (void)(msg); } while(0)
-#define LOG_SESSION_WARN(msg) do { (void)(msg); } while(0)
-#define LOG_SESSION_ERROR(msg) do { (void)(msg); } while(0)
+#define LOG_SESSION_INFO(msg) \
+    do {                      \
+        (void)(msg);          \
+    } while (0)
+#define LOG_SESSION_WARN(msg) \
+    do {                      \
+        (void)(msg);          \
+    } while (0)
+#define LOG_SESSION_ERROR(msg) \
+    do {                       \
+        (void)(msg);           \
+    } while (0)
 #endif
 #include "TailscaleControlSession.hpp"
 
@@ -87,39 +96,6 @@ bool readExact(ITransport& transport, std::span<std::uint8_t> output,
         offset += static_cast<std::size_t>(received);
     }
     return true;
-}
-
-
-bool isCompleteJsonObject(std::string_view s) {
-    int depth = 0;
-    bool inString = false;
-    bool escape = false;
-    bool foundStart = false;
-    for (char c : s) {
-        if (escape) {
-            escape = false;
-            continue;
-        }
-        if (c == '\\') {
-            escape = true;
-            continue;
-        }
-        if (c == '"') {
-            inString = !inString;
-            continue;
-        }
-        if (inString)
-            continue;
-        if (c == '{') {
-            depth++;
-            foundStart = true;
-        } else if (c == '}') {
-            depth--;
-            if (foundStart && depth == 0)
-                return true;
-        }
-    }
-    return false;
 }
 
 // ---- Diagnostics helpers (log text only; never influence protocol flow) ----
@@ -219,14 +195,14 @@ int http2ResponseStatus(const Http2Frame& frame) {
     const std::uint8_t first = p[offset];
     if (first & 0x80) { // indexed field
         switch (first & 0x7f) {
-        case 8: return 200;
-        case 9: return 204;
-        case 10: return 206;
-        case 11: return 304;
-        case 12: return 400;
-        case 13: return 404;
-        case 14: return 500;
-        default: return 0;
+            case 8: return 200;
+            case 9: return 204;
+            case 10: return 206;
+            case 11: return 304;
+            case 12: return 400;
+            case 13: return 404;
+            case 14: return 500;
+            default: return 0;
         }
     }
     // Literal with name index (incremental 01xxxxxx, without 0000xxxx,
@@ -290,7 +266,7 @@ std::string hostinfoSummary(const nlohmann::json& peer) {
     std::string out = " os=";
     const auto os = hostinfo->find("OS");
     out += os != hostinfo->end() && os->is_string() ? os->get<std::string>()
-                                                     : std::string("unknown");
+                                                    : std::string("unknown");
     const auto services = hostinfo->find("Services");
     if (services == hostinfo->end() || !services->is_array())
         return out + " services=absent";
@@ -479,102 +455,102 @@ void logNetmapDiagnostics(const nlohmann::json& root, const Key32& nodePublic) {
 
 void TailscaleControlSession::traceFrame(const Http2Frame& frame) {
     switch (frame.type) {
-    case 0x00: { // DATA
-        dataBytesReceived_ += frame.payload.size();
-        if (!windowWarned_ && dataBytesReceived_ > kHttp2DefaultWindow) {
-            // Past the point where the old client (no WINDOW_UPDATE) stalled.
-            windowWarned_ = true;
-            LOG_SESSION_INFO("HTTP/2 control stream passed " +
-                             std::to_string(kHttp2DefaultWindow) +
-                             " bytes; receive windows are being replenished");
+        case 0x00: { // DATA
+            dataBytesReceived_ += frame.payload.size();
+            if (!windowWarned_ && dataBytesReceived_ > kHttp2DefaultWindow) {
+                // Past the point where the old client (no WINDOW_UPDATE) stalled.
+                windowWarned_ = true;
+                LOG_SESSION_INFO("HTTP/2 control stream passed " +
+                                 std::to_string(kHttp2DefaultWindow) +
+                                 " bytes; receive windows are being replenished");
+            }
+            const bool onRegister = frame.streamId == registerStreamId_ &&
+                                    registerStreamId_ != 0;
+            const int status = onRegister ? registerHttpStatus_ : mapHttpStatus_;
+            if (status != 0 && status != 200) {
+                LOG_SESSION_ERROR(
+                    std::string(onRegister ? "register" : "map") +
+                    " response body (HTTP " + std::to_string(status) + "): " +
+                    printableExcerpt(frame.payload));
+            }
+            break;
         }
-        const bool onRegister = frame.streamId == registerStreamId_ &&
-                                registerStreamId_ != 0;
-        const int status = onRegister ? registerHttpStatus_ : mapHttpStatus_;
-        if (status != 0 && status != 200) {
-            LOG_SESSION_ERROR(
-                std::string(onRegister ? "register" : "map") +
-                " response body (HTTP " + std::to_string(status) + "): " +
-                printableExcerpt(frame.payload));
+        case 0x01: { // HEADERS
+            const int status = http2ResponseStatus(frame);
+            const bool onRegister = frame.streamId == registerStreamId_ &&
+                                    registerStreamId_ != 0;
+            const std::string which =
+                onRegister ? "register"
+                           : (frame.streamId == mapStreamId_ ? "map"
+                                                             : "hostinfo-update");
+            if (onRegister)
+                registerHttpStatus_ = status;
+            else if (frame.streamId == mapStreamId_)
+                mapHttpStatus_ = status;
+            const std::string statusText =
+                status == 0 ? "undecoded" : std::to_string(status);
+            if (status == 200) {
+                LOG_SESSION_INFO("HTTP/2 " + which + " stream " +
+                                 std::to_string(frame.streamId) + " status 200");
+            } else if (status == 0) {
+                LOG_SESSION_WARN("HTTP/2 " + which + " stream " +
+                                 std::to_string(frame.streamId) +
+                                 " status could not be decoded (header block "
+                                 "starts 0x" +
+                                 hexBytes(frame.payload.data(),
+                                          std::min<std::size_t>(frame.payload.size(), 4)) +
+                                 "); the response body decides success");
+            } else {
+                LOG_SESSION_ERROR(
+                    "HTTP/2 " + which + " stream " +
+                    std::to_string(frame.streamId) + " status " + statusText +
+                    " (control rejected the request; body follows if any)");
+            }
+            break;
         }
-        break;
-    }
-    case 0x01: { // HEADERS
-        const int status = http2ResponseStatus(frame);
-        const bool onRegister = frame.streamId == registerStreamId_ &&
-                                registerStreamId_ != 0;
-        const std::string which =
-            onRegister ? "register"
-                       : (frame.streamId == mapStreamId_ ? "map"
-                                                         : "hostinfo-update");
-        if (onRegister)
-            registerHttpStatus_ = status;
-        else if (frame.streamId == mapStreamId_)
-            mapHttpStatus_ = status;
-        const std::string statusText =
-            status == 0 ? "undecoded" : std::to_string(status);
-        if (status == 200) {
-            LOG_SESSION_INFO("HTTP/2 " + which + " stream " +
-                             std::to_string(frame.streamId) + " status 200");
-        } else if (status == 0) {
-            LOG_SESSION_WARN("HTTP/2 " + which + " stream " +
-                             std::to_string(frame.streamId) +
-                             " status could not be decoded (header block "
-                             "starts 0x" +
-                             hexBytes(frame.payload.data(),
-                                      std::min<std::size_t>(frame.payload.size(), 4)) +
-                             "); the response body decides success");
-        } else {
-            LOG_SESSION_ERROR(
-                "HTTP/2 " + which + " stream " +
-                std::to_string(frame.streamId) + " status " + statusText +
-                " (control rejected the request; body follows if any)");
+        case 0x03: { // RST_STREAM
+            std::uint32_t code = 0;
+            if (frame.payload.size() >= 4)
+                code = (static_cast<std::uint32_t>(frame.payload[0]) << 24U) |
+                       (static_cast<std::uint32_t>(frame.payload[1]) << 16U) |
+                       (static_cast<std::uint32_t>(frame.payload[2]) << 8U) |
+                       frame.payload[3];
+            LOG_SESSION_ERROR("HTTP/2 RST_STREAM on stream " +
+                              std::to_string(frame.streamId) + " error code " +
+                              std::to_string(code) +
+                              " (1=protocol 2=internal 3=flow-control 8=cancel "
+                              "11=enhance-your-calm); this stream is dead");
+            break;
         }
-        break;
-    }
-    case 0x03: { // RST_STREAM
-        std::uint32_t code = 0;
-        if (frame.payload.size() >= 4)
-            code = (static_cast<std::uint32_t>(frame.payload[0]) << 24U) |
-                   (static_cast<std::uint32_t>(frame.payload[1]) << 16U) |
-                   (static_cast<std::uint32_t>(frame.payload[2]) << 8U) |
-                   frame.payload[3];
-        LOG_SESSION_ERROR("HTTP/2 RST_STREAM on stream " +
-                          std::to_string(frame.streamId) + " error code " +
-                          std::to_string(code) +
-                          " (1=protocol 2=internal 3=flow-control 8=cancel "
-                          "11=enhance-your-calm); this stream is dead");
-        break;
-    }
-    case 0x07: { // GOAWAY
-        std::uint32_t lastStream = 0;
-        std::uint32_t code = 0;
-        const auto& p = frame.payload;
-        if (p.size() >= 8) {
-            lastStream = ((static_cast<std::uint32_t>(p[0]) & 0x7fU) << 24U) |
-                         (static_cast<std::uint32_t>(p[1]) << 16U) |
-                         (static_cast<std::uint32_t>(p[2]) << 8U) | p[3];
-            code = (static_cast<std::uint32_t>(p[4]) << 24U) |
-                   (static_cast<std::uint32_t>(p[5]) << 16U) |
-                   (static_cast<std::uint32_t>(p[6]) << 8U) | p[7];
+        case 0x07: { // GOAWAY
+            std::uint32_t lastStream = 0;
+            std::uint32_t code = 0;
+            const auto& p = frame.payload;
+            if (p.size() >= 8) {
+                lastStream = ((static_cast<std::uint32_t>(p[0]) & 0x7fU) << 24U) |
+                             (static_cast<std::uint32_t>(p[1]) << 16U) |
+                             (static_cast<std::uint32_t>(p[2]) << 8U) | p[3];
+                code = (static_cast<std::uint32_t>(p[4]) << 24U) |
+                       (static_cast<std::uint32_t>(p[5]) << 16U) |
+                       (static_cast<std::uint32_t>(p[6]) << 8U) | p[7];
+            }
+            const std::span<const std::uint8_t> debug =
+                p.size() > 8 ? std::span<const std::uint8_t>(p.data() + 8,
+                                                             p.size() - 8)
+                             : std::span<const std::uint8_t>{};
+            LOG_SESSION_ERROR("HTTP/2 GOAWAY from control: last stream " +
+                              std::to_string(lastStream) + " error code " +
+                              std::to_string(code) + " debug=\"" +
+                              printableExcerpt(debug) + "\"");
+            break;
         }
-        const std::span<const std::uint8_t> debug =
-            p.size() > 8 ? std::span<const std::uint8_t>(p.data() + 8,
-                                                         p.size() - 8)
-                         : std::span<const std::uint8_t>{};
-        LOG_SESSION_ERROR("HTTP/2 GOAWAY from control: last stream " +
-                          std::to_string(lastStream) + " error code " +
-                          std::to_string(code) + " debug=\"" +
-                          printableExcerpt(debug) + "\"");
-        break;
-    }
-    default:
-        break;
+        default:
+            break;
     }
 }
 
 bool TailscaleControlSession::creditData(const Http2Frame& frame,
-                                        std::string* error) {
+                                         std::string* error) {
     if (frame.type != 0x00 || frame.length == 0 || !noise_ || !transport_)
         return true;
     // Every DATA byte (padding included) counts against the connection
@@ -1064,7 +1040,7 @@ bool TailscaleControlSession::poll(PeerDelta* delta,
                 traceFrame(*h2Frame);
                 if (!creditData(*h2Frame, error))
                     return false;
-                if (h2Frame->type == 0x04) { // SETTINGS
+                if (h2Frame->type == 0x04) {            // SETTINGS
                     if ((h2Frame->flags & 0x01) == 0) { // Not ACK
                         const auto ack = buildHttp2SettingsAck();
                         std::vector<std::uint8_t> framedAck;
@@ -1074,7 +1050,7 @@ bool TailscaleControlSession::poll(PeerDelta* delta,
                     }
                     continue;
                 }
-                if (h2Frame->type == 0x06) { // PING
+                if (h2Frame->type == 0x06) {            // PING
                     if ((h2Frame->flags & 0x01) == 0) { // Not ACK
                         const auto pong = buildHttp2PingAck(h2Frame->payload);
                         std::vector<std::uint8_t> framedPong;

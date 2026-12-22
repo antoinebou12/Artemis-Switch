@@ -8,17 +8,21 @@
 #include <utility>
 #include <vector>
 
+extern "C" {
+#include <monocypher.h>
+}
+
 using artemis::tailscale::DerpCodec;
 using artemis::tailscale::DerpCrypto;
 using artemis::tailscale::DerpFrame;
 using artemis::tailscale::DerpFrameType;
 using artemis::tailscale::DerpSession;
 using artemis::tailscale::ITransport;
-using artemis::tailscale::Key32;
 using artemis::tailscale::kDerpFrameHeaderLen;
 using artemis::tailscale::kDerpKeyLen;
 using artemis::tailscale::kDerpMagic;
 using artemis::tailscale::kDerpNonceLen;
+using artemis::tailscale::Key32;
 
 namespace {
 
@@ -52,10 +56,6 @@ std::vector<std::uint8_t> pingPayload(std::uint64_t token) {
     for (std::size_t i = 0; i < 8; ++i)
         out[i] = static_cast<std::uint8_t>(token >> (i * 8));
     return out;
-}
-
-extern "C" {
-#include <monocypher.h>
 }
 
 Key32 makePrivateKey(std::uint8_t seed) {
