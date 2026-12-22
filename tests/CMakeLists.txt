@@ -217,6 +217,13 @@ add_artemis_test(frame_rate_options_test
     app/src/features/stream/FrameRateOptions.cpp
     app/src/features/stream)
 
+add_executable(stream_failure_test
+    "${REPO_ROOT}/tests/stream_failure_test.cpp")
+target_include_directories(stream_failure_test PRIVATE
+    "${REPO_ROOT}/app/src/streaming")
+target_compile_features(stream_failure_test PRIVATE cxx_std_20)
+add_test(NAME stream_failure_test COMMAND stream_failure_test)
+
 add_artemis_test(video_codec_formats_test
     tests/video_codec_formats_test.cpp
     app/src/features/stream/VideoCodecFormats.cpp

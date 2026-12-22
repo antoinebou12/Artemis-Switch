@@ -208,8 +208,7 @@ StreamingView::StreamingView(const Host& host, const AppInfo& app) : host(host),
         host, [ASYNC_TOKEN](GSResult<SERVER_DATA> result) {
             ASYNC_RELEASE
             if (!result.isSuccess()) {
-                terminate(false);
-                showError(result.error());
+                failStream(result.error());
                 return;
             }
 
@@ -265,10 +264,8 @@ StreamingView::StreamingView(const Host& host, const AppInfo& app) : host(host),
                 ASYNC_RELEASE
 
                 loader->setHidden(true);
-                if (!result.isSuccess()) {
-                    terminate(false);
-                    showError(result.error());
-                }
+                if (!result.isSuccess())
+                    failStream(result.error());
             },
                            result.value().isSunshine());
         });
@@ -530,7 +527,8 @@ void StreamingView::draw(NVGcontext* vg, float x, float y, float width,
     if (!windowFocused)
         return;
 
-    if (session->is_terminated()) {
+    // Once a failure is on screen, wait for the user to close it.
+    if (terminationReported || session->is_terminated()) {
         reportTermination();
         return;
     }
@@ -832,14 +830,28 @@ void StreamingView::releaseInputBlock() {
 void StreamingView::reportTermination() {
     if (terminationReported)
         return;
-    terminationReported = true;
 
-    if (session->termination_error() != ML_ERROR_NO_VIDEO_TRAFFIC) {
+    const std::string message = session->termination_message();
+    if (message.empty()) {
+        terminationReported = true;
         terminate(false);
         return;
     }
 
-    showError("error/no_video"_i18n, [this]() { terminate(false); });
+    failStream(message);
+}
+
+// Tear down only once the message is closed: finishTeardown() pops whatever is
+// on top, so an error opened after terminate() vanished before it was read.
+void StreamingView::failStream(const std::string& message) {
+    if (terminated || terminationReported)
+        return;
+    terminationReported = true;
+
+    MoonlightInputManager::instance().setRumbleEnabled(false);
+    if (loader)
+        loader->setHidden(true);
+    showError(message, [this]() { terminate(false); });
 }
 
 void StreamingView::terminate(bool terminateApp) {

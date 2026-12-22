@@ -68,6 +68,7 @@ using POPUS_MULTISTREAM_CONFIGURATION=OPUS_MULTISTREAM_CONFIGURATION*;
 using PDECODE_UNIT=void*;
 template<class T> struct GSResult {
     bool ok; static GSResult success(T){return {true};}
+    static GSResult failure(const char*){return {false};}
     bool isSuccess()const{return ok;}
 };
 template<class T> using ServerCallback=const std::function<void(GSResult<T>)>;
@@ -132,10 +133,13 @@ void LiStopConnection(){
 uint64_t LiGetMillis(){return 1000;}
 #define ML_ERROR_NO_VIDEO_TRAFFIC -100
 #include "StreamDisconnectPolicy.hpp"
+#include "StreamFailure.hpp"
 """
 
 SCENARIOS = r"""
+static bool failStart=false;
 void MoonlightSession::start(ServerCallback<bool> cb,bool sunshine) {
+    if(failStart){cb(GSResult<bool>::failure("no answer"));return;}
     ++starts;events.push_back("start");m_is_sunshine=sunshine;
     connection_started();cb(GSResult<bool>::success(true));
 }
@@ -204,7 +208,13 @@ int main() {
     assert(!s->is_terminated());brls::drain();
     s->processPendingRestart();s->draw(nullptr,1280,720);
     assert(events.empty()&&starts==2&&draws==3); // a drop ends the stream
-    assert(s->is_terminated()&&!s->is_active()&&s->termination_error()==0);
+    assert(s->is_terminated()&&!s->is_active()&&s->termination_error()==-1);
+    delete s;
+    s=new MoonlightSession("host",1);
+
+    MoonlightSession::connection_started();
+    MoonlightSession::connection_terminated(0);brls::drain();
+    assert(s->is_terminated()&&s->termination_error()==0); // a normal end has nothing to explain
     delete s;
     s=new MoonlightSession("host",1);
 
@@ -215,6 +225,13 @@ int main() {
     brls::drain();
     assert(events.empty()&&starts==2); // no video at all is reported, not retried
     assert(s->is_terminated()&&s->termination_error()==ML_ERROR_NO_VIDEO_TRAFFIC);
+    delete s;
+    s=new MoonlightSession("host",1);
+
+    MoonlightSession::connection_started();failStart=true;
+    MoonlightSession::requestRestart();brls::drain();s->processPendingRestart();
+    assert(s->is_terminated()&&!s->is_active()); // a failed reconnect is reported too
+    assert(s->termination_error()==artemis::streaming::kReconnectFailed);
     delete s;
 }
 """

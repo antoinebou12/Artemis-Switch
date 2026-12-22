@@ -375,6 +375,17 @@
         "no_ip": "Impossible de récupérer l'adresse IP"
     },
     "error": {
+        "connection_lost": "La connexion au PC a été perdue",
+        "early_termination": "Le PC a arrêté la diffusion dès son démarrage\nFermez tout contenu protégé sur le PC ou redémarrez-le, puis réessayez",
+        "frame_conversion": "Le PC n'a pas pu convertir sa vidéo\nDésactivez le HDR ou changez la résolution du PC",
+        "host_timeout": "Le PC n'a pas répondu à temps",
+        "no_4k": "Ce PC ne peut pas diffuser en 4K\nChoisissez une résolution plus basse",
+        "no_video_frame": "La vidéo n'est jamais arrivée en entier\nVérifiez la connexion ou baissez le débit, puis réessayez",
+        "protected_content": "Le PC a arrêté la diffusion car un contenu protégé est affiché à l'écran",
+        "stage_address": "L'adresse du PC n'a pas pu être résolue",
+        "stage_control": "Le canal de contrôle du PC n'a pas répondu\nVérifiez que son pare-feu laisse passer les ports de diffusion",
+        "stage_media": "Le PC n'a pas ouvert le flux vidéo, audio ou d'entrée\nVérifiez que son pare-feu laisse passer les ports de diffusion",
+        "stage_rtsp": "Le PC n'a pas répondu à la préparation de la diffusion\nVérifiez que son pare-feu laisse passer les ports de diffusion",
         "applet_not_supported": "Le mode Applet n'est pas pris en charge. \n\nVeuillez lancer cette application à l'aide de la redirection de titre (par défaut, maintenez la touche  enfoncée et démarrez n'importe quel jeu).",
         "dialog_header": "Erreur",
         "host_not_found": "Machine hôte non trouvée",

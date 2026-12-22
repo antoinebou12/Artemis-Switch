@@ -375,6 +375,17 @@
         "no_ip": "Can't obtain IP address"
     },
     "error": {
+        "connection_lost": "The connection to the PC was lost",
+        "early_termination": "The PC ended the stream as soon as it started\nClose any protected content on the PC or restart it, then try again",
+        "frame_conversion": "The PC could not convert its video\nTry turning HDR off or changing the PC's resolution",
+        "host_timeout": "The PC did not answer in time",
+        "no_4k": "This PC can't stream in 4K\nPick a lower resolution",
+        "no_video_frame": "The video never came through in full\nCheck the connection or lower the bitrate, then try again",
+        "protected_content": "The PC stopped the stream because protected content is on its screen",
+        "stage_address": "The PC's address could not be resolved",
+        "stage_control": "The PC's control channel did not answer\nCheck that its firewall lets the stream ports through",
+        "stage_media": "The PC did not open the video, audio or input stream\nCheck that its firewall lets the stream ports through",
+        "stage_rtsp": "The PC did not answer the stream setup\nCheck that its firewall lets the stream ports through",
         "applet_not_supported": "Artemis needs full memory access and cannot run from the Album.\n\nHold  while starting any game to open it.",
         "dialog_header": "Error",
         "host_not_found": "Host PC not found...",

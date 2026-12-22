@@ -94,29 +94,74 @@ MoonlightSession::~MoonlightSession() {
 
 // MARK: Connection callbacks
 
-static const char* stages[] = {"STAGE_NONE",
-                               "STAGE_PLATFORM_INIT",
-                               "STAGE_NAME_RESOLUTION",
-                               "STAGE_RTSP_HANDSHAKE",
-                               "STAGE_CONTROL_STREAM_INIT",
-                               "STAGE_VIDEO_STREAM_INIT",
-                               "STAGE_AUDIO_STREAM_INIT",
-                               "STAGE_INPUT_STREAM_INIT",
-                               "STAGE_CONTROL_STREAM_START",
-                               "STAGE_VIDEO_STREAM_START",
-                               "STAGE_AUDIO_STREAM_START",
-                               "STAGE_INPUT_STREAM_START"};
+using artemis::streaming::StreamFailure;
+
+static_assert(artemis::streaming::kGracefulTermination == ML_ERROR_GRACEFUL_TERMINATION &&
+              artemis::streaming::kNoVideoTraffic == ML_ERROR_NO_VIDEO_TRAFFIC &&
+              artemis::streaming::kNoVideoFrame == ML_ERROR_NO_VIDEO_FRAME &&
+              artemis::streaming::kUnexpectedEarlyTermination ==
+                  ML_ERROR_UNEXPECTED_EARLY_TERMINATION &&
+              artemis::streaming::kProtectedContent == ML_ERROR_PROTECTED_CONTENT &&
+              artemis::streaming::kFrameConversion == ML_ERROR_FRAME_CONVERSION);
+static_assert(artemis::streaming::kStageAddress == STAGE_NAME_RESOLUTION &&
+              artemis::streaming::kStageAudioInit == STAGE_AUDIO_STREAM_INIT &&
+              artemis::streaming::kStageSetup == STAGE_RTSP_HANDSHAKE &&
+              artemis::streaming::kStageControlInit == STAGE_CONTROL_STREAM_INIT &&
+              artemis::streaming::kStageVideoInit == STAGE_VIDEO_STREAM_INIT &&
+              artemis::streaming::kStageInputInit == STAGE_INPUT_STREAM_INIT &&
+              artemis::streaming::kStageControlStart == STAGE_CONTROL_STREAM_START &&
+              artemis::streaming::kStageVideoStart == STAGE_VIDEO_STREAM_START &&
+              artemis::streaming::kStageAudioStart == STAGE_AUDIO_STREAM_START &&
+              artemis::streaming::kStageInputStart == STAGE_INPUT_STREAM_START);
+
+static std::string failure_message(StreamFailure failure) {
+    switch (failure) {
+    case StreamFailure::None:
+        return "";
+    case StreamFailure::NoVideo:
+        return "error/no_video"_i18n;
+    case StreamFailure::NoVideoFrame:
+        return "error/no_video_frame"_i18n;
+    case StreamFailure::EarlyTermination:
+        return "error/early_termination"_i18n;
+    case StreamFailure::ProtectedContent:
+        return "error/protected_content"_i18n;
+    case StreamFailure::FrameConversion:
+        return "error/frame_conversion"_i18n;
+    case StreamFailure::ConnectionLost:
+        return "error/connection_lost"_i18n;
+    case StreamFailure::Address:
+        return "error/stage_address"_i18n;
+    case StreamFailure::Setup:
+        return "error/stage_rtsp"_i18n;
+    case StreamFailure::Control:
+        return "error/stage_control"_i18n;
+    case StreamFailure::Media:
+        return "error/stage_media"_i18n;
+    case StreamFailure::Start:
+        break;
+    }
+    return "error/stream_start"_i18n;
+}
+
+std::string MoonlightSession::termination_message() const {
+    return failure_message(
+        artemis::streaming::failureFromTermination(m_termination_error));
+}
 
 void MoonlightSession::connection_stage_starting(int stage) {
-    brls::Logger::info("MoonlightSession: Starting: {}", stages[stage]);
+    brls::Logger::info("MoonlightSession: Starting: {}", LiGetStageName(stage));
 }
 
 void MoonlightSession::connection_stage_complete(int stage) {
-    brls::Logger::info("MoonlightSession: Complete: {}", stages[stage]);
+    brls::Logger::info("MoonlightSession: Complete: {}", LiGetStageName(stage));
 }
 
 void MoonlightSession::connection_stage_failed(int stage, int error_code) {
-    brls::Logger::error("MoonlightSession: Failed: {} with error code: {}", stages[stage], error_code);
+    brls::Logger::error("MoonlightSession: Failed: {} with error code: {}",
+                        LiGetStageName(stage), error_code);
+    if (auto* session = active_session_ptr())
+        session->m_failed_stage = stage;
 }
 
 void MoonlightSession::connection_started() {
@@ -157,12 +202,9 @@ void MoonlightSession::handle_connection_terminated(int error_code) {
     if (action != artemis::streaming::ConnectionTerminatedAction::MarkTerminated)
         return;
 
-    // No video packet ever arrived. Usually the PC's firewall is dropping the
-    // video port, so let the UI say that instead of closing silently.
-    if (error_code == ML_ERROR_NO_VIDEO_TRAFFIC && !m_stop_requested) {
-        brls::Logger::info("MoonlightSession: No video traffic from the host");
+    // Let the UI say why instead of closing silently.
+    if (!m_stop_requested)
         m_termination_error = error_code;
-    }
     m_is_terminated = true;
 }
 
@@ -352,6 +394,7 @@ void MoonlightSession::start(ServerCallback<bool> callback, bool is_sunshine) {
     m_stop_requested = false;
     m_is_terminated = false;
     m_termination_error = 0;
+    m_failed_stage = STAGE_NONE;
     m_display_size_changed_ms = 0;
 
     LiInitializeStreamConfiguration(&m_config);
@@ -495,17 +538,22 @@ void MoonlightSession::start(ServerCallback<bool> callback, bool is_sunshine) {
                             // Do not LiStopConnection here: this can still race
                             // the in-flight deko3d present. Mark dead and let
                             // StreamingView::terminate() stop on the next frame.
+                            int failed_stage = STAGE_NONE;
                             auto* session = active_session_ptr();
                             if (session && session->m_generation == generation) {
+                                failed_stage = session->m_failed_stage;
                                 session->m_is_active = false;
                                 session->m_is_terminated = true;
                             }
-                            if (Settings::instance().video_codec() == AV1) {
+                            // Only a video failure can be the AV1 decoder.
+                            if (Settings::instance().video_codec() == AV1 &&
+                                (failed_stage == STAGE_VIDEO_STREAM_INIT ||
+                                 failed_stage == STAGE_VIDEO_STREAM_START)) {
                                 callback(GSResult<bool>::failure(
                                     "error/av1_decoder_unavailable"_i18n));
                             } else {
-                                callback(GSResult<bool>::failure(
-                                    "error/stream_start"_i18n));
+                                callback(GSResult<bool>::failure(failure_message(
+                                    artemis::streaming::failureFromStage(failed_stage))));
                             }
                         } else {
                             callback(GSResult<bool>::success(true));
@@ -581,6 +629,7 @@ void MoonlightSession::processPendingRestart() {
             brls::Logger::info("MoonlightSession: Reconnection failed");
             auto* session = active_session_ptr();
             if (session && session->m_generation == generation) {
+                session->m_termination_error = artemis::streaming::kReconnectFailed;
                 session->m_is_active = false;
                 session->m_is_terminated = true;
             }
