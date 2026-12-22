@@ -14,10 +14,10 @@ struct RemoteAccessPeer {
     std::string metadata;
     // Optional hints for the Add Host filter (see AddHostPeerFilter.hpp).
     // Providers that do not know them leave the defaults.
-    std::string os;                    // lowercase, e.g. "windows", "android"
-    bool tcpPortsKnown = false;        // tcpPorts is a real listening-port list
+    std::string os;             // lowercase, e.g. "windows", "android"
+    bool tcpPortsKnown = false; // tcpPorts is a real listening-port list
     std::vector<std::uint16_t> tcpPorts;
-    std::vector<std::string> subnets;  // shared LAN subnets, "a.b.c.d/n"
+    std::vector<std::string> subnets; // shared LAN subnets, "a.b.c.d/n"
 };
 
 struct RemoteAccessRoute {
@@ -64,7 +64,9 @@ public:
     virtual std::string id() const = 0;
     virtual std::string name() const = 0;
     virtual bool available() const = 0;
-    virtual bool experimental() const noexcept { return false; }
+    virtual bool experimental() const noexcept {
+        return false;
+    }
 
     virtual bool start() = 0;
     virtual void stop() = 0;
@@ -89,7 +91,9 @@ public:
     virtual void deactivateRoute(const RemoteRouteTarget& target) = 0;
 
     // True when activating one peer replaces the provider's previous target.
-    virtual bool routesAreExclusive() const { return false; }
+    virtual bool routesAreExclusive() const {
+        return false;
+    }
 
     // Starts resources used only after a GameStream launch succeeds, such as
     // the UDP media relays.

@@ -48,7 +48,7 @@ void windowUpdateMasksReservedBit() {
     // is reserved and must be sent as zero.
     const Bytes frame = buildHttp2WindowUpdate(0x80000003U, 0x80000007U);
     const Bytes expected = {0x00, 0x00, 0x04, 0x08, 0x00,
-                            0x00, 0x00, 0x00, 0x03, // stream 3
+                            0x00, 0x00, 0x00, 0x03,  // stream 3
                             0x00, 0x00, 0x00, 0x07}; // increment 7
     assert(frame == expected);
 }
@@ -73,7 +73,7 @@ void pingAckEchoesOpaqueDataWithAckFlag() {
     const Bytes frame = buildHttp2PingAck(opaque);
     const Bytes expected = {0x00, 0x00, 0x08, 0x06, 0x01,
                             0x00, 0x00, 0x00, 0x00,
-                            1,    2,    3,    4,    5,    6,    7,    8};
+                            1, 2, 3, 4, 5, 6, 7, 8};
     assert(frame == expected);
 
     // A non-standard length is passed through rather than truncated or padded.
@@ -282,7 +282,7 @@ void decoderDropsOversizedFrameAndRecovers() {
 void receiveWindowWaitsForHalfBeforeReplenishing() {
     Http2ReceiveWindow window(100);
     assert(!window.consume(0));
-    assert(!window.consume(49)); // 49 < 50: still under half
+    assert(!window.consume(49));              // 49 < 50: still under half
     const auto increment = window.consume(1); // 50 reaches half
     assert(increment.has_value());
     assert(*increment == 50);

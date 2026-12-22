@@ -46,12 +46,16 @@ public:
         connected = true;
         return true;
     }
-    int read(std::uint8_t*, std::size_t, std::string*) override { return 0; }
+    int read(std::uint8_t*, std::size_t, std::string*) override {
+        return 0;
+    }
     bool write(std::span<const std::uint8_t> bytes, std::string*) override {
         written += bytes.size();
         return true;
     }
-    void close() noexcept override { connected = false; }
+    void close() noexcept override {
+        connected = false;
+    }
 
     bool connected = false;
     std::size_t written = 0;
@@ -135,7 +139,9 @@ struct Listener {
     Listener(const Listener&) = delete;
     Listener& operator=(const Listener&) = delete;
 
-    ~Listener() { closeNow(); }
+    ~Listener() {
+        closeNow();
+    }
 
     void closeNow() {
         if (fd >= 0) {

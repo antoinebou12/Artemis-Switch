@@ -18,11 +18,11 @@ using artemis::tailscale::DerpFrame;
 using artemis::tailscale::DerpFrameType;
 using artemis::tailscale::DerpSession;
 using artemis::tailscale::ITransport;
-using artemis::tailscale::Key32;
 using artemis::tailscale::kDerpFrameHeaderLen;
 using artemis::tailscale::kDerpKeyLen;
 using artemis::tailscale::kDerpMagic;
 using artemis::tailscale::kDerpNonceLen;
+using artemis::tailscale::Key32;
 
 namespace {
 
