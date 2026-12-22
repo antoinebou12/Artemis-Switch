@@ -487,6 +487,13 @@ class Settings : public Singleton<Settings> {
         return m_terminate_app_on_disconnect;
     }
 
+    void set_encrypt_video(bool encrypt_video) {
+        m_encrypt_video = encrypt_video;
+    }
+    [[nodiscard]] bool encrypt_video() const {
+        return m_encrypt_video;
+    }
+
     void set_write_log(bool write_log) { m_write_log = write_log; }
     [[nodiscard]] bool write_log() const { return m_write_log; }
 
@@ -675,6 +682,7 @@ class Settings : public Singleton<Settings> {
     HostDeviceOs m_host_device_os = HostDeviceOs::Windows;
     StreamAudioConfiguration m_stream_audio_configuration = STREAM_AUDIO_STEREO;
     bool m_terminate_app_on_disconnect = false;
+    bool m_encrypt_video = true;
     bool m_write_log = false;
     bool m_swap_ui_ab = false;
     bool m_swap_ui_xy = false;

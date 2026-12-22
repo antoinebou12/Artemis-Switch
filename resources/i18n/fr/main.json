@@ -464,6 +464,8 @@
         "title": "Mode souris"
     },
     "settings": {
+        "encrypt_video": "Chiffrer la vidéo (prochaine diffusion)",
+        "encrypt_video_warning": "Désactivé : la vidéo envoyée par Internet n'est pas chiffrée, sauf si le PC l'exige",
         "audio_backend": "Driver audio",
         "av1": "AV1 (Expérimental)",
         "buttons": {

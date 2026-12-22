@@ -77,6 +77,7 @@ struct StreamConfigProfile {
     // Stream / network
     bool sops = false;
     bool terminateAppOnDisconnect = false;
+    bool encryptVideo = true;
 
     // Keyboard
     KeyboardType keyboardType = COMPACT;

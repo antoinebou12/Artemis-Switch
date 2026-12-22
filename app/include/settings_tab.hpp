@@ -41,6 +41,8 @@ class SettingsTab : public brls::Box {
     BRLS_BIND(brls::BooleanCell, pcAudio, "pcAudio");
     BRLS_BIND(brls::SelectorCell, streamAudioConfiguration,
               "stream_audio_configuration");
+    BRLS_BIND(brls::BooleanCell, encryptVideo, "encrypt_video");
+    BRLS_BIND(brls::Header, encryptVideoWarning, "encrypt_video_warning");
     BRLS_BIND(brls::BooleanCell, terminateAppOnDisconnect,
               "terminate_app_on_disconnect");
     BRLS_BIND(brls::BooleanCell, swapUiAb, "swap_ui_ab");

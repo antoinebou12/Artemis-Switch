@@ -144,6 +144,8 @@
         "title": "Modo mouse"
     },
     "settings": {
+        "encrypt_video": "Criptografar vídeo (próxima transmissão)",
+        "encrypt_video_warning": "Desativado: o vídeo enviado pela Internet não é criptografado, a menos que o PC exija",
         "audio_backend": "Audio driver",
         "av1": "AV1 (Experimental)",
         "buttons": {

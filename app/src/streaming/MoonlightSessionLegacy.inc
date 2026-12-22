@@ -388,9 +388,12 @@ void MoonlightSession::start(ServerCallback<bool> callback, bool is_sunshine) {
     }
     m_config.streamingRemotely = STREAM_CFG_AUTO;
     m_config.bitrate = Settings::instance().bitrate();
-    // Decrypting video costs CPU time on every packet, so ask only for audio.
-    // moonlight-common-c still encrypts video when the host requires it.
-    m_config.encryptionFlags = m_is_sunshine ? ENCFLG_AUDIO : ENCFLG_VIDEO;
+    static_assert(artemis::stream::kEncryptNone == ENCFLG_NONE &&
+                  artemis::stream::kEncryptAudio == ENCFLG_AUDIO &&
+                  artemis::stream::kEncryptVideo == ENCFLG_VIDEO &&
+                  artemis::stream::kEncryptAll == static_cast<int>(ENCFLG_ALL));
+    m_config.encryptionFlags = artemis::stream::streamEncryptionFlags(
+        m_is_sunshine, Settings::instance().encrypt_video());
 
     switch (Settings::instance().video_codec()) {
     case H264:

@@ -172,6 +172,8 @@
         "title": "Modo de entrada ratón"
     },
     "settings": {
+        "encrypt_video": "Cifrar el vídeo (próxima transmisión)",
+        "encrypt_video_warning": "Desactivado: el vídeo enviado por Internet no se cifra salvo que el PC lo exija",
         "audio_backend": "Audio driver",
         "av1": "AV1 (Experimental)",
         "buttons": {

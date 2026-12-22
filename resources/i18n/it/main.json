@@ -144,6 +144,8 @@
         "title": "Modalità input del mouse"
     },
     "settings": {
+        "encrypt_video": "Cripta il video (prossimo stream)",
+        "encrypt_video_warning": "Disattivato: il video inviato via Internet non è criptato, a meno che il PC lo richieda",
         "audio_backend": "Audio driver",
         "av1": "AV1 (Experimental)",
         "buttons": {
