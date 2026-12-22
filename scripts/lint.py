@@ -1,11 +1,17 @@
 #!/usr/bin/env python3
-"""Lint changed Artemis-owned files without traversing vendored dependencies."""
+"""Lint the lines Artemis adds, without traversing vendored dependencies.
+
+Text and C/C++ checks cover only new lines. Code that was already in the base
+revision, or that a sync brought in unchanged from upstream Moonlight-Switch,
+keeps its formatting: rewriting it would make every later sync conflict.
+"""
 
 from __future__ import annotations
 
 import argparse
 import ast
 import json
+import re
 import shutil
 import subprocess
 import sys
@@ -25,6 +31,10 @@ TEXT_SUFFIXES = CPP_SUFFIXES | {
 }
 TEXT_NAMES = {"CMakeLists.txt", ".clang-format", ".clang-tidy", ".editorconfig"}
 EXCLUDED_PREFIXES = ("build/", "dist/", "extern/", ".git/")
+
+# Upstream Moonlight-Switch commit of the last sync. Update it with each sync.
+UPSTREAM_REVISION = "5a53717d001ef2d42b1fc67911e59cb5956e6e7e"
+UNCOMMITTED = "0" * 40
 
 
 def git(*arguments: str) -> str:
@@ -63,13 +73,17 @@ def revision_exists(revision: str) -> bool:
     )
 
 
-def selected_paths(arguments: argparse.Namespace) -> set[str]:
-    if arguments.base:
-        base = arguments.base
-        if set(base) == {"0"} or not revision_exists(base):
-            base = f"{arguments.head}^"
+def comparison_base(arguments: argparse.Namespace) -> str | None:
+    base = arguments.base
+    if base and (set(base) == {"0"} or not revision_exists(base)):
+        return f"{arguments.head}^"
+    return base
+
+
+def selected_paths(base: str | None, head: str) -> set[str]:
+    if base:
         return null_separated_paths(
-            git("diff", "--name-only", "--diff-filter=ACMR", "-z", base, arguments.head)
+            git("diff", "--name-only", "--diff-filter=ACMR", "-z", base, head)
         )
 
     paths = null_separated_paths(git("diff", "--name-only", "--diff-filter=ACMR", "-z"))
@@ -80,7 +94,47 @@ def selected_paths(arguments: argparse.Namespace) -> set[str]:
     return paths
 
 
-def check_text_files(paths: list[Path]) -> list[str]:
+def new_commits(base: str | None, head: str) -> set[str]:
+    """Commits whose lines are linted: not in the base and not from upstream."""
+    if not base:
+        return {UNCOMMITTED}
+    excluded = [base]
+    if revision_exists(UPSTREAM_REVISION):
+        excluded.append(UPSTREAM_REVISION)
+    return set(git("rev-list", head, "--not", *excluded).split())
+
+
+def new_lines(path: Path, base: str | None, head: str, commits: set[str]) -> set[int]:
+    relative = path.relative_to(ROOT).as_posix()
+    if not base and not git("ls-files", "--", relative):
+        return set(range(1, len(path.read_bytes().splitlines()) + 1))
+    revision = [f"{base}..{head}"] if base else []
+    blame = subprocess.run(
+        ["git", "blame", "--porcelain", *revision, "--", relative],
+        cwd=ROOT,
+        check=True,
+        capture_output=True,
+    ).stdout
+    lines = set()
+    for line in blame.split(b"\n"):
+        # Source lines start with a tab, so only headers can match.
+        header = re.match(rb"([0-9a-f]{40}) \d+ (\d+)", line)
+        if header and header[1].decode() in commits:
+            lines.add(int(header[2]))
+    return lines
+
+
+def line_ranges(lines: set[int]) -> list[str]:
+    ranges: list[list[int]] = []
+    for line in sorted(lines):
+        if ranges and line == ranges[-1][1] + 1:
+            ranges[-1][1] = line
+        else:
+            ranges.append([line, line])
+    return [f"--lines={first}:{last}" for first, last in ranges]
+
+
+def check_text_files(paths: list[Path], added: dict[Path, set[int]]) -> list[str]:
     problems: list[str] = []
     for path in paths:
         relative = path.relative_to(ROOT).as_posix()
@@ -90,10 +144,12 @@ def check_text_files(paths: list[Path]) -> list[str]:
             problems.append(f"{relative}: not valid UTF-8 ({error})")
             continue
 
-        if contents and not contents.endswith("\n"):
+        # str.splitlines() also splits on characters that Git does not.
+        lines = contents.split("\n")
+        if lines[-1] and len(lines) in added[path]:
             problems.append(f"{relative}: missing final newline")
-        for line_number, line in enumerate(contents.splitlines(), start=1):
-            if line.rstrip(" \t") != line:
+        for line_number, line in enumerate(lines, start=1):
+            if line_number in added[path] and line.rstrip(" \t") != line:
                 problems.append(f"{relative}:{line_number}: trailing whitespace")
 
         if path.suffix == ".py":
@@ -122,7 +178,9 @@ def main() -> int:
     )
     arguments = parser.parse_args()
 
-    relative_paths = selected_paths(arguments)
+    base = comparison_base(arguments)
+    commits = new_commits(base, arguments.head)
+    relative_paths = selected_paths(base, arguments.head)
     paths = sorted(
         (ROOT / relative for relative in relative_paths if (ROOT / relative).is_file()),
         key=lambda path: path.as_posix(),
@@ -131,7 +189,10 @@ def main() -> int:
     cpp_paths = [path for path in paths if path.suffix in CPP_SUFFIXES]
     python_paths = [path for path in paths if path.suffix == ".py"]
 
-    problems = check_text_files(text_paths)
+    added = {
+        path: new_lines(path, base, arguments.head, commits) for path in {*text_paths, *cpp_paths}
+    }
+    problems = check_text_files(text_paths, added)
     if problems:
         print("Repository hygiene failed:", file=sys.stderr)
         for problem in problems:
@@ -143,7 +204,12 @@ def main() -> int:
         if not formatter:
             print("clang-format is required to lint C/C++ changes", file=sys.stderr)
             return 2
-        if run_tool([formatter, "--dry-run", "--Werror", *map(str, cpp_paths)]) != 0:
+        results = [
+            run_tool([formatter, "--dry-run", "--Werror", *line_ranges(added[path]), str(path)])
+            for path in cpp_paths
+            if added[path]
+        ]
+        if any(results):
             return 1
 
     if python_paths:
@@ -151,9 +217,9 @@ def main() -> int:
         if not ruff:
             print("Ruff is required to lint Python changes", file=sys.stderr)
             return 2
-        if run_tool([ruff, "check", *map(str, python_paths)]) != 0:
+        if run_tool([ruff, "check", "--force-exclude", *map(str, python_paths)]) != 0:
             return 1
-        if run_tool([ruff, "format", "--check", *map(str, python_paths)]) != 0:
+        if run_tool([ruff, "format", "--check", "--force-exclude", *map(str, python_paths)]) != 0:
             return 1
 
     print(
