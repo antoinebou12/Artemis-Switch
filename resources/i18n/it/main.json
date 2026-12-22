@@ -248,6 +248,7 @@
         "oversize_keyframes": "I fotogrammi chiave dell'host sono troppo grandi per il decoder. Riduci il bitrate.",
         "show_logs": "Mostra log",
         "terminate": "Termina app",
+        "terminate_confirm": "Terminare l'app sul PC?\n\nTutti i progressi non salvati potrebbero andare persi",
         "volume": "Volume",
         "bad_connection": "Connessione debole"
     },

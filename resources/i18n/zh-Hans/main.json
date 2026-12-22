@@ -248,6 +248,7 @@
         "oversize_keyframes": "主机的关键帧对解码器来说太大。请降低码率。",
         "show_logs": "显示日志",
         "terminate": "终止应用程序",
+        "terminate_confirm": "要结束电脑上的应用吗？\n\n未保存的进度可能会丢失",
         "volume": "音量",
         "bad_connection": "连接不佳"
     },

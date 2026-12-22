@@ -562,7 +562,12 @@ LogoutTab::LogoutTab(StreamingView* streamView) : streamView(streamView) {
 
     terminateButton->setText("streaming/terminate"_i18n);
     terminateButton->registerClickAction([this, streamView](View* view) {
-        this->dismiss([streamView] { streamView->terminate(true); });
+        auto* dialog = new Dialog("streaming/terminate_confirm"_i18n);
+        dialog->addButton("common/cancel"_i18n, [] {});
+        dialog->addButton("streaming/terminate"_i18n, [this, streamView] {
+            this->dismiss([streamView] { streamView->terminate(true); });
+        });
+        dialog->open();
         return true;
     });
 }
